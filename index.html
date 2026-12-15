@@ -1,0 +1,1573 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Ciak! – prototipo</title>
+<meta name="claude:search" content="Party game italiano su attori e film, da giocare con gli amici passandosi un solo telefono, oppure da soli. Tre giochi: indovina l’attore a tempo, catena attore e film a eliminazione, e sfida in solitario in cui si scrivono i titoli dei film con controllo automatico. Tutti contro tutti o a squadre, con nomi salvati e storico partite. Simile a Heads Up, Taboo o Indovina chi.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#F4F0FF; --surface:#FFFFFF; --surface2:#E8E1FF; --ink:#1D1246; --muted:#5A5185;
+  --accent:#E3195F; --on-accent:#FFFFFF; --gold:#FFC53D; --on-gold:#2A1B00;
+  --good:#0F7A52; --bad:#B42323; --line:#D3C9F5; --focus:#1D1246;
+  --font-display:"Bricolage Grotesque","Arial Black",system-ui,sans-serif;
+  --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#140D33; --surface:#221852; --surface2:#2F2370; --ink:#F3EFFF; --muted:#B8AEE3;
+    --accent:#FF5A8E; --on-accent:#2A0615; --gold:#FFC53D; --on-gold:#2A1B00;
+    --good:#4ADE9E; --bad:#FF9A9A; --line:#3D3084; --focus:#F3EFFF;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#140D33; --surface:#221852; --surface2:#2F2370; --ink:#F3EFFF; --muted:#B8AEE3;
+  --accent:#FF5A8E; --on-accent:#2A0615; --gold:#FFC53D; --on-gold:#2A1B00;
+  --good:#4ADE9E; --bad:#FF9A9A; --line:#3D3084; --focus:#F3EFFF;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.5 var(--font-body)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3,p,ol,ul{margin:0}
+ol,ul{padding:0;list-style:none}
+
+.screen{
+  max-width:560px;margin:0 auto;padding:20px 18px 32px;
+  min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;gap:22px;
+}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rowlabel{font-weight:600}
+.lead{font-size:1.15rem;color:var(--muted);max-width:30ch}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+h2{font:800 1.35rem/1.15 var(--font-display)}
+section{display:flex;flex-direction:column;gap:12px}
+.title{font:800 2rem/1.1 var(--font-display)}
+
+/* Home */
+.home{justify-content:center}
+.clapper{height:26px;width:150px;border-radius:6px;transform:rotate(-5deg);transform-origin:left bottom;
+  background:repeating-linear-gradient(-45deg,var(--ink) 0 14px,var(--bg) 14px 28px);border:3px solid var(--ink)}
+.wordmark{font:800 clamp(4.5rem,24vw,7.5rem)/.9 var(--font-display);letter-spacing:-.03em}
+
+/* Buttons */
+.btn{min-height:54px;padding:12px 20px;border:0;border-radius:14px;font-weight:700;font-size:1.05rem;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.gold{background:var(--gold);color:var(--on-gold)}
+.btn.ghost{background:var(--surface2);color:var(--ink)}
+.btn.link{background:transparent;color:var(--muted);min-height:44px;text-decoration:underline}
+.btn.big{min-height:76px;font-size:1.3rem}
+
+/* Chips and segmented controls */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chipwrap{display:inline-flex;border-radius:99px;background:var(--surface2);overflow:hidden}
+.chip{min-height:44px;padding:8px 14px;border:0;background:transparent;font-weight:600;cursor:pointer;border-radius:99px 0 0 99px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.chipx{min-width:40px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:1.2rem}
+.chipwrap .chip[aria-pressed="true"] + .chipx{background:var(--accent);color:var(--on-accent)}
+.seg{display:flex;background:var(--surface2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:46px;border:0;border-radius:11px;background:transparent;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 0 0 2px var(--ink) inset}
+.add{display:flex;gap:8px}
+.field,.add input{min-width:0;min-height:54px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-size:1.1rem}
+.add input{flex:1;font-size:1rem;min-height:50px}
+.field{width:100%}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.sbtn{width:46px;height:46px;border:0;border-radius:12px;background:var(--surface2);font-size:1.4rem;font-weight:700;cursor:pointer}
+.sbtn:disabled{opacity:.4;cursor:not-allowed}
+.sval{min-width:3.6em;text-align:center;font:800 1.2rem var(--font-display);font-variant-numeric:tabular-nums}
+.switch{min-height:46px;padding:0 16px;border-radius:99px;border:2px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.switch[aria-checked="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Mode cards */
+.modes{display:flex;flex-direction:column;gap:10px}
+.mode{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--surface);cursor:pointer}
+.mode strong{font:800 1.1rem var(--font-display)}
+.mode[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+
+/* Teams */
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.45em;vertical-align:baseline;border:2px solid var(--ink)}
+.teamrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.teambtn{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+
+/* Board */
+.board{display:flex;flex-direction:column;gap:2px}
+.brow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rank{width:1.6em;font:800 1.2rem var(--font-display);color:var(--muted)}
+.bname{flex:1;font-weight:700}
+.bname small{display:block;font-weight:400;color:var(--muted)}
+.pts{font:800 1.7rem var(--font-display);font-variant-numeric:tabular-nums}
+
+/* Ready / turn end */
+.who{font:800 clamp(2.6rem,13vw,4.4rem)/1 var(--font-display);overflow-wrap:anywhere}
+.tag{display:inline-block;font-weight:700;color:var(--muted)}
+.pill-list{display:flex;flex-direction:column;gap:6px}
+.pill-list li{display:flex;gap:10px;align-items:baseline}
+.ok{color:var(--good);font-weight:700}
+.no{color:var(--muted)}
+.big-num{font:800 4rem/1 var(--font-display)}
+
+/* Play */
+.play{text-align:center;gap:16px;justify-content:space-between}
+.playtop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:left}
+.bigtime{font:800 3.4rem/1 var(--font-display);font-variant-numeric:tabular-nums}
+.timerbar{height:16px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.timerbar i{display:block;height:100%;width:100%;background:var(--gold)}
+.urgent .timerbar i{background:var(--accent)}
+.urgent .bigtime{color:var(--accent)}
+.actorcard{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:22px 16px;
+  background:var(--surface);border:3px solid var(--ink);border-radius:20px}
+.actor{font:800 clamp(2.4rem,12vw,4.4rem)/1.02 var(--font-display);overflow-wrap:anywhere}
+.hint{font-size:1rem;color:var(--muted);text-align:left;width:100%}
+.hint ul{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.actions{display:flex;gap:10px}
+.actions .grow{flex:2}
+.actions .one{flex:1}
+.mini{display:flex;gap:8px;justify-content:center}
+.mini .btn{min-height:44px;font-size:.95rem;padding:8px 14px}
+
+/* Chain */
+.pstatus{display:flex;flex-wrap:wrap;gap:6px}
+.pst{padding:4px 10px;border-radius:99px;background:var(--surface2);font-size:.9rem;font-weight:600}
+.pst.cur{background:var(--ink);color:var(--bg)}
+.pst.out{text-decoration:line-through;opacity:.5}
+.pst.pass{border:2px dashed var(--muted)}
+.prompt{padding:18px;border:3px solid var(--ink);border-radius:18px;background:var(--surface);font:700 1.3rem/1.3 var(--font-display)}
+.lastsaid{font-size:.95rem;color:var(--muted)}
+
+/* Solo */
+.feedback{min-height:1.6em;font-weight:700;text-align:left}
+.feedback.good{color:var(--good)}
+.feedback.bad{color:var(--bad)}
+.found{display:flex;flex-direction:column;gap:4px;text-align:left}
+.found li{display:flex;gap:10px;align-items:baseline}
+
+/* Lingua e barra superiore */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar.end{justify-content:flex-end}
+.lang{display:inline-flex;gap:4px}
+.lang button{min-width:48px;min-height:44px;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.extlink{color:var(--accent);font-weight:600;text-underline-offset:3px}
+.wordmark.small{font-size:3.6rem}
+
+/* History */
+.game{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+.game h3{font:800 1.1rem var(--font-display)}
+
+@media (prefers-reduced-motion: no-preference){
+  .btn,.chip,.mode{transition:background-color .15s,border-color .15s}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:20px">Questo gioco ha bisogno di JavaScript per funzionare. / This game needs JavaScript to run.</p></noscript>
+<div id="app"></div>
+<script src="actors-data.js"></script>
+<script>
+"use strict";
+(function () {
+
+/* ------------------------------------------------------------------ */
+/* Dati: attori molto famosi, fino a 10 film ciascuno.                 */
+/* Ogni film è "Titolo italiano|Titolo originale|altro alias".         */
+/* Il primo alias è quello mostrato. Tutti sono accettati nel solitario.*/
+/* Nel prodotto finale la filmografia completa verrà da TMDB.          */
+/* ------------------------------------------------------------------ */
+const BUILTIN_ACTORS = [
+  ["Tom Hanks","int",["Forrest Gump","Salvate il soldato Ryan|Saving Private Ryan","Cast Away","Toy Story","Philadelphia","Il miglio verde|The Green Mile","Apollo 13","Prova a prendermi|Catch Me If You Can","Big","Insonnia d’amore|Sleepless in Seattle"]],
+  ["Leonardo DiCaprio","int",["Titanic","Inception","Revenant – Redivivo|The Revenant","The Wolf of Wall Street","Django Unchained","Shutter Island","The Departed – Il bene e il male|The Departed","Il grande Gatsby|The Great Gatsby","Prova a prendermi|Catch Me If You Can","C’era una volta a… Hollywood|Once Upon a Time in Hollywood"]],
+  ["Brad Pitt","int",["Fight Club","Seven|Se7en","Ocean’s Eleven","Bastardi senza gloria|Inglourious Basterds","Troy","Intervista col vampiro|Interview with the Vampire","Mr. & Mrs. Smith","Vi presento Joe Black|Meet Joe Black","Il curioso caso di Benjamin Button|The Curious Case of Benjamin Button","Moneyball – L’arte di vincere|Moneyball"]],
+  ["Johnny Depp","int",["Pirati dei Caraibi: La maledizione della prima luna|Pirates of the Caribbean: The Curse of the Black Pearl","Edward mani di forbice|Edward Scissorhands","La fabbrica di cioccolato|Charlie and the Chocolate Factory","Donnie Brasco","Sweeney Todd – Il diabolico barbiere di Fleet Street|Sweeney Todd: The Demon Barber of Fleet Street","Alice in Wonderland","Paura e delirio a Las Vegas|Fear and Loathing in Las Vegas","Chocolat","Il mistero di Sleepy Hollow|Sleepy Hollow","Buon compleanno Mr. Grape|What’s Eating Gilbert Grape"]],
+  ["Robert De Niro","int",["Taxi Driver","Toro scatenato|Raging Bull","Il padrino – Parte II|The Godfather Part II","Quei bravi ragazzi|Goodfellas","Il cacciatore|The Deer Hunter","C’era una volta in America|Once Upon a Time in America","Casinò|Casino","Heat – La sfida|Heat","Ti presento i miei|Meet the Parents","Joker"]],
+  ["Al Pacino","int",["Il padrino|The Godfather","Il padrino – Parte II|The Godfather Part II","Scarface","Heat – La sfida|Heat","Donnie Brasco","Serpico","Quel pomeriggio di un giorno da cani|Dog Day Afternoon","Scent of a Woman – Profumo di donna|Scent of a Woman","L’avvocato del diavolo|The Devil’s Advocate","Carlito’s Way"]],
+  ["Morgan Freeman","int",["Le ali della libertà|The Shawshank Redemption","Seven|Se7en","Million Dollar Baby","Una settimana da Dio|Bruce Almighty","A spasso con Daisy|Driving Miss Daisy","Invictus","Lucy","Il cavaliere oscuro|The Dark Knight","Batman Begins","Gli spietati|Unforgiven"]],
+  ["Denzel Washington","int",["Training Day","Philadelphia","Man on Fire – Il fuoco della vendetta|Man on Fire","The Equalizer – Il vendicatore|The Equalizer","Malcolm X","Glory – Uomini di gloria|Glory","American Gangster","Flight","Il rapporto Pelican|The Pelican Brief","Il gladiatore II|Gladiator II"]],
+  ["Will Smith","int",["Men in Black","Io sono leggenda|I Am Legend","Bad Boys","Alla ricerca della felicità|The Pursuit of Happyness","Independence Day","Hitch – Lui sì che capisce le donne|Hitch","Io, robot|I, Robot","Hancock","Ali","Aladdin"]],
+  ["Tom Cruise","int",["Top Gun","Top Gun: Maverick","Mission: Impossible","Rain Man","Jerry Maguire","Codice d’onore|A Few Good Men","Minority Report","Collateral","Edge of Tomorrow – Senza domani|Edge of Tomorrow","Eyes Wide Shut"]],
+  ["Keanu Reeves","int",["Matrix|The Matrix","Matrix Reloaded|The Matrix Reloaded","Matrix Revolutions|The Matrix Revolutions","John Wick","Speed","Point Break – Punto di rottura|Point Break","Dracula di Bram Stoker|Bram Stoker’s Dracula","Constantine","L’avvocato del diavolo|The Devil’s Advocate","Toy Story 4"]],
+  ["Arnold Schwarzenegger","int",["Terminator|The Terminator","Terminator 2 – Il giorno del giudizio|Terminator 2: Judgment Day","Predator","Conan il barbaro|Conan the Barbarian","Atto di forza|Total Recall","True Lies","Commando","Twins","Last Action Hero – L’ultimo grande eroe|Last Action Hero","Il sesto giorno|The 6th Day"]],
+  ["Sylvester Stallone","int",["Rocky","Rocky IV","Rambo|First Blood","Cliffhanger – L’ultima sfida|Cliffhanger","I mercenari – The Expendables|The Expendables","Demolition Man","Cobra","Tango & Cash","Daylight – Trappola nel tunnel|Daylight","Creed"]],
+  ["Harrison Ford","int",["Guerre stellari|Star Wars: Episode IV – A New Hope|Star Wars","L’impero colpisce ancora|The Empire Strikes Back","Il ritorno dello Jedi|Return of the Jedi","I predatori dell’arca perduta|Raiders of the Lost Ark","Indiana Jones e l’ultima crociata|Indiana Jones and the Last Crusade","Blade Runner","Il fuggitivo|The Fugitive","Witness – Il testimone|Witness","Air Force One","Star Wars: Il risveglio della Forza|Star Wars: The Force Awakens"]],
+  ["Bruce Willis","int",["Die Hard – Trappola di cristallo|Die Hard","Il sesto senso|The Sixth Sense","Pulp Fiction","Il quinto elemento|The Fifth Element","Armageddon","Unbreakable – Il predestinato|Unbreakable","L’esercito delle 12 scimmie|12 Monkeys","Looper","Sin City","Moonrise Kingdom – Una fuga d’amore|Moonrise Kingdom"]],
+  ["Jim Carrey","int",["Ace Ventura – L’acchiappanimali|Ace Ventura: Pet Detective","The Mask – Da zero a mito|The Mask","The Truman Show","Bugiardo bugiardo|Liar Liar","Scemo & più scemo|Dumb and Dumber","Se mi lasci ti cancello|Eternal Sunshine of the Spotless Mind","Man on the Moon","Il Grinch|How the Grinch Stole Christmas","Yes Man","Sonic – Il film|Sonic the Hedgehog"]],
+  ["Eddie Murphy","int",["Beverly Hills Cop – Un piedipiatti a Beverly Hills|Beverly Hills Cop","Una poltrona per due|Trading Places","Il principe cerca moglie|Coming to America","48 ore|48 Hrs.","Il professore matto|The Nutty Professor","Shrek","Mulan","Dr. Dolittle|Doctor Dolittle","Dreamgirls","Norbit"]],
+  ["Robin Williams","int",["Mrs. Doubtfire – Mammo per sempre|Mrs. Doubtfire","L’attimo fuggente|Dead Poets Society","Jumanji","Will Hunting – Genio ribelle|Good Will Hunting","Good Morning, Vietnam","Hook – Capitan Uncino|Hook","Patch Adams","Risvegli|Awakenings","Aladdin","Una notte al museo|Night at the Museum"]],
+  ["Ben Stiller","int",["Una notte al museo|Night at the Museum","Zoolander","Ti presento i miei|Meet the Parents","Tropic Thunder","La vita segreta di Walter Mitty|The Secret Life of Walter Mitty","Madagascar","Tutti pazzi per Mary|There’s Something About Mary","Starsky & Hutch","Dodgeball – Palle al balzo|Dodgeball","Mi presenti i tuoi?|Meet the Fockers"]],
+  ["Dwayne Johnson","int",["Jumanji: Benvenuti nella giungla|Jumanji: Welcome to the Jungle","San Andreas","Oceania|Moana","Fast & Furious 5|Fast Five","Fast & Furious – Hobbs & Shaw|Hobbs & Shaw","Rampage – Furia animale|Rampage","Skyscraper","Il re scorpione|The Scorpion King","Red Notice","Baywatch"]],
+  ["Robert Downey Jr.","int",["Iron Man","Iron Man 2","Iron Man 3","The Avengers|Avengers","Avengers: Endgame","Sherlock Holmes","Tropic Thunder","Zodiac","Oppenheimer","Chaplin"]],
+  ["Chris Hemsworth","int",["Thor","Thor: The Dark World","Thor: Ragnarok","Thor: Love and Thunder","The Avengers|Avengers","Avengers: Endgame","Rush","Extraction","Quella casa nel bosco|The Cabin in the Woods","Biancaneve e il cacciatore|Snow White and the Huntsman"]],
+  ["Chris Evans","int",["Captain America: Il primo vendicatore|Captain America: The First Avenger","Captain America: The Winter Soldier","Captain America: Civil War","The Avengers|Avengers","Avengers: Endgame","Cena con delitto – Knives Out|Knives Out","Snowpiercer","I fantastici 4|Fantastic Four","Scott Pilgrim vs. the World","Gifted – Il dono del talento|Gifted"]],
+  ["Scarlett Johansson","int",["Lost in Translation – L’amore tradotto|Lost in Translation","Lucy","The Avengers|Avengers","Match Point","Her","La ragazza con l’orecchino di perla|Girl with a Pearl Earring","Vicky Cristina Barcelona","Storia di un matrimonio|Marriage Story","Black Widow","Jojo Rabbit"]],
+  ["Jennifer Lawrence","int",["Hunger Games|The Hunger Games","Hunger Games: La ragazza di fuoco|The Hunger Games: Catching Fire","Il lato positivo|Silver Linings Playbook","American Hustle – L’apparenza inganna|American Hustle","Don’t Look Up","Passengers","Mother!","Un gelido inverno|Winter’s Bone","Joy","X-Men: Giorni di un futuro passato|X-Men: Days of Future Past"]],
+  ["Angelina Jolie","int",["Tomb Raider","Maleficent","Mr. & Mrs. Smith","Salt","Wanted – Scegli il tuo destino|Wanted","Changeling","Ragazze interrotte|Girl, Interrupted","Kung Fu Panda","Eternals","The Tourist"]],
+  ["Julia Roberts","int",["Pretty Woman","Erin Brockovich – Forte come la verità|Erin Brockovich","Notting Hill","Il matrimonio del mio migliore amico|My Best Friend’s Wedding","Ocean’s Eleven","Mangia prega ama|Eat Pray Love","Fiori d’acciaio|Steel Magnolias","Hook – Capitan Uncino|Hook","Closer","Il rapporto Pelican|The Pelican Brief"]],
+  ["Meryl Streep","int",["Il diavolo veste Prada|The Devil Wears Prada","Mamma Mia!","Kramer contro Kramer|Kramer vs. Kramer","La mia Africa|Out of Africa","La scelta di Sophie|Sophie’s Choice","I ponti di Madison County|The Bridges of Madison County","Il cacciatore|The Deer Hunter","The Iron Lady|La signora di ferro","Il dubbio|Doubt","Julie & Julia"]],
+  ["Sandra Bullock","int",["Speed","Gravity","The Blind Side","Miss Detective|Miss Congeniality","Mentre dormivi|While You Were Sleeping","The Proposal – La proposta|The Proposal","Crash – Contatto fisico|Crash","Ocean’s 8","Bird Box","Pratica di magia|Practical Magic"]],
+  ["Nicole Kidman","int",["Moulin Rouge!","The Others","Eyes Wide Shut","The Hours","Ritorno a Cold Mountain|Cold Mountain","Dogville","Australia","Aquaman","Giorni di tuono|Days of Thunder","Lion – La strada verso casa|Lion"]],
+  ["Cate Blanchett","int",["Il signore degli anelli: La compagnia dell’anello|The Lord of the Rings: The Fellowship of the Ring","Elizabeth","Blue Jasmine","Carol","Il curioso caso di Benjamin Button|The Curious Case of Benjamin Button","The Aviator","Thor: Ragnarok","Tár","Ocean’s 8","Diario di uno scandalo|Notes on a Scandal"]],
+  ["Emma Watson","int",["Harry Potter e la pietra filosofale|Harry Potter and the Philosopher’s Stone","Harry Potter e la camera dei segreti|Harry Potter and the Chamber of Secrets","Harry Potter e il prigioniero di Azkaban|Harry Potter and the Prisoner of Azkaban","Harry Potter e il calice di fuoco|Harry Potter and the Goblet of Fire","Harry Potter e i Doni della Morte – Parte 2|Harry Potter and the Deathly Hallows: Part 2","La bella e la bestia|Beauty and the Beast","Piccole donne|Little Women","Noi siamo infinito|The Perks of Being a Wallflower","The Bling Ring","Questa è la fine|This Is the End"]],
+  ["Emma Stone","int",["La La Land","Easy Girl|Easy A","Cruella","Povere creature!|Poor Things","Birdman","Crazy, Stupid, Love","Zombieland","The Help","The Amazing Spider-Man","La favorita|The Favourite"]],
+  ["Ryan Gosling","int",["La La Land","Drive","Barbie","Le pagine della nostra vita|The Notebook","Crazy, Stupid, Love","Blade Runner 2049","First Man – Il primo uomo|First Man","La grande scommessa|The Big Short","The Nice Guys","The Fall Guy"]],
+  ["Ryan Reynolds","int",["Deadpool","Deadpool 2","Deadpool & Wolverine","Free Guy – Eroe per gioco|Free Guy","Lanterna Verde|Green Lantern","Detective Pikachu|Pokémon Detective Pikachu","The Proposal – La proposta|The Proposal","Buried – Sepolto|Buried","I Croods|The Croods","Red Notice"]],
+  ["Hugh Jackman","int",["X-Men","X-Men 2|X2: X-Men United|X2","X-Men: Conflitto finale|X-Men: The Last Stand","Logan – The Wolverine|Logan","The Greatest Showman","Les Misérables","The Prestige","Prisoners","Van Helsing","Real Steel"]],
+  ["Christian Bale","int",["Batman Begins","Il cavaliere oscuro|The Dark Knight","Il cavaliere oscuro – Il ritorno|The Dark Knight Rises","American Psycho","The Prestige","The Fighter","American Hustle – L’apparenza inganna|American Hustle","Vice – L’uomo nell’ombra|Vice","La grande scommessa|The Big Short","Le Mans ’66 – La grande sfida|Ford v Ferrari"]],
+  ["Matt Damon","int",["Will Hunting – Genio ribelle|Good Will Hunting","Sopravvissuto – The Martian|The Martian","The Bourne Identity","The Bourne Supremacy","The Bourne Ultimatum – Il ritorno dello sciacallo|The Bourne Ultimatum","Il talento di Mr. Ripley|The Talented Mr. Ripley","Salvate il soldato Ryan|Saving Private Ryan","Ocean’s Eleven","Interstellar","Oppenheimer"]],
+  ["Ben Affleck","int",["Argo","Gone Girl – L’amore bugiardo|Gone Girl","Armageddon","The Town","Daredevil","Batman v Superman: Dawn of Justice","Will Hunting – Genio ribelle|Good Will Hunting","Pearl Harbor","The Accountant","Air – La storia del grande salto|Air"]],
+  ["George Clooney","int",["Ocean’s Eleven","Ocean’s Twelve","Gravity","Michael Clayton","Tra le nuvole|Up in the Air","Syriana","Three Kings","Fratello, dove sei?|O Brother, Where Art Thou?","La tempesta perfetta|The Perfect Storm","Dal tramonto all’alba|From Dusk Till Dawn"]],
+  ["Samuel L. Jackson","int",["Pulp Fiction","Jackie Brown","Django Unchained","The Avengers|Avengers","Die Hard – Duri a morire|Die Hard with a Vengeance","Unbreakable – Il predestinato|Unbreakable","Snakes on a Plane – Serpenti sull’aereo|Snakes on a Plane","Kingsman – Secret Service|Kingsman: The Secret Service","The Hateful Eight","Il negoziatore|The Negotiator"]],
+  ["Uma Thurman","int",["Kill Bill: Volume 1|Kill Bill: Vol. 1","Kill Bill: Volume 2|Kill Bill: Vol. 2","Pulp Fiction","Gattaca – La porta dell’universo|Gattaca","Batman & Robin","Le relazioni pericolose|Dangerous Liaisons","Percy Jackson e gli dei dell’Olimpo: Il ladro di fulmini|Percy Jackson & the Olympians: The Lightning Thief","Be Cool","Paycheck","Prime"]],
+  ["John Travolta","int",["La febbre del sabato sera|Saturday Night Fever","Grease","Pulp Fiction","Face/Off – Due facce di un assassino|Face/Off","Senti chi parla|Look Who’s Talking","Get Shorty","Phenomenon","Michael","Hairspray","Carrie – Lo sguardo di Satana|Carrie"]],
+  ["Nicolas Cage","int",["Face/Off – Due facce di un assassino|Face/Off","Con Air","Il mistero dei Templari|National Treasure","Il mistero delle pagine perdute|National Treasure: Book of Secrets","Via da Las Vegas|Leaving Las Vegas","The Rock","Ghost Rider","Il signore della guerra|Lord of War","Adaptation – Il ladro di orchidee|Adaptation","Cuore selvaggio|Wild at Heart"]],
+  ["Mel Gibson","int",["Braveheart","Arma letale|Lethal Weapon","Mad Max","Mad Max 2 – Il guerriero della strada|Mad Max 2: The Road Warrior","Cosa pensano le donne|What Women Want","Signs","Il patriota|The Patriot","Ransom – Il riscatto|Ransom","Maverick","Conspiracy Theory – Cospirazione|Conspiracy Theory"]],
+  ["Kevin Costner","int",["Balla coi lupi|Dances with Wolves","Waterworld","Guardia del corpo|The Bodyguard","Gli intoccabili|The Untouchables","JFK – Un caso ancora aperto|JFK","Robin Hood – Principe dei ladri|Robin Hood: Prince of Thieves","L’uomo dei sogni|Field of Dreams","Un mondo perfetto|A Perfect World","L’uomo del giorno dopo|The Postman","Man of Steel"]],
+  ["Clint Eastwood","int",["Il buono, il brutto, il cattivo|The Good, the Bad and the Ugly","Gran Torino","Million Dollar Baby","Per un pugno di dollari|A Fistful of Dollars","Per qualche dollaro in più|For a Few Dollars More","Gli spietati|Unforgiven","Ispettore Callaghan: il caso Scorpio è tuo!|Dirty Harry","I ponti di Madison County|The Bridges of Madison County","Fuga da Alcatraz|Escape from Alcatraz","Space Cowboys"]],
+  ["Sean Connery","int",["Agente 007 – Licenza di uccidere|Dr. No","A 007, dalla Russia con amore|From Russia with Love","Missione Goldfinger|Goldfinger","Thunderball: Operazione tuono|Thunderball","Gli intoccabili|The Untouchables","The Rock","Highlander – L’ultimo immortale|Highlander","Il nome della rosa|The Name of the Rose","Indiana Jones e l’ultima crociata|Indiana Jones and the Last Crusade","Caccia a Ottobre Rosso|The Hunt for Red October"]],
+  ["Daniel Craig","int",["Casino Royale","Quantum of Solace","Skyfall","Spectre","No Time to Die","Cena con delitto – Knives Out|Knives Out","Glass Onion","Millennium – Uomini che odiano le donne|The Girl with the Dragon Tattoo","Munich","Logan Lucky"]],
+  ["Anthony Hopkins","int",["Il silenzio degli innocenti|The Silence of the Lambs","Hannibal","Red Dragon","Thor","The Father – Nulla è come sembra|The Father","Quel che resta del giorno|The Remains of the Day","Amistad","La maschera di Zorro|The Mask of Zorro","Vento di passione|Legends of the Fall","I due papi|The Two Popes"]],
+  ["Ian McKellen","int",["Il signore degli anelli: La compagnia dell’anello|The Lord of the Rings: The Fellowship of the Ring","Il signore degli anelli: Le due torri|The Lord of the Rings: The Two Towers","Il signore degli anelli: Il ritorno del re|The Lord of the Rings: The Return of the King","Lo Hobbit: Un viaggio inaspettato|The Hobbit: An Unexpected Journey","X-Men","X-Men: Giorni di un futuro passato|X-Men: Days of Future Past","Il codice da Vinci|The Da Vinci Code","Demoni e dei|Gods and Monsters","Mr. Holmes – Il mistero del caso irrisolto|Mr. Holmes","La bella e la bestia|Beauty and the Beast"]],
+  ["Orlando Bloom","int",["Pirati dei Caraibi: La maledizione della prima luna|Pirates of the Caribbean: The Curse of the Black Pearl","Pirati dei Caraibi – La maledizione del forziere fantasma|Pirates of the Caribbean: Dead Man’s Chest","Pirati dei Caraibi – Ai confini del mondo|Pirates of the Caribbean: At World’s End","Il signore degli anelli: La compagnia dell’anello|The Lord of the Rings: The Fellowship of the Ring","Il signore degli anelli: Il ritorno del re|The Lord of the Rings: The Return of the King","Lo Hobbit: La desolazione di Smaug|The Hobbit: The Desolation of Smaug","Troy","Le crociate – Kingdom of Heaven|Kingdom of Heaven","Elizabethtown","Black Hawk Down"]],
+  ["Keira Knightley","int",["Pirati dei Caraibi: La maledizione della prima luna|Pirates of the Caribbean: The Curse of the Black Pearl","Pirati dei Caraibi – La maledizione del forziere fantasma|Pirates of the Caribbean: Dead Man’s Chest","Orgoglio e pregiudizio|Pride & Prejudice","The Imitation Game","Espiazione|Atonement","Love Actually","Sognando Beckham|Bend It Like Beckham","La duchessa|The Duchess","Anna Karenina","Non lasciarmi|Never Let Me Go"]],
+  ["Natalie Portman","int",["Il cigno nero|Black Swan","Star Wars: Episodio I – La minaccia fantasma|Star Wars: Episode I – The Phantom Menace","Star Wars: Episodio III – La vendetta dei Sith|Star Wars: Episode III – Revenge of the Sith","V per Vendetta|V for Vendetta","Léon","Thor","Closer","Jackie","Heat – La sfida|Heat","Annihilation"]],
+  ["Anne Hathaway","int",["Il diavolo veste Prada|The Devil Wears Prada","Les Misérables","Interstellar","Pretty Princess|The Princess Diaries","Il cavaliere oscuro – Il ritorno|The Dark Knight Rises","Alice in Wonderland","Rachel sta per sposarsi|Rachel Getting Married","Amori & altri rimedi|Love & Other Drugs","Ocean’s 8","Rio"]],
+  ["Margot Robbie","int",["Barbie","Suicide Squad","The Wolf of Wall Street","Io, Tonya|I, Tonya","C’era una volta a… Hollywood|Once Upon a Time in Hollywood","Bombshell – La voce dello scandalo|Bombshell","Birds of Prey|Birds of Prey (and the Fantabulous Emancipation of One Harley Quinn)","Babylon","Questione di tempo|About Time","Focus – Niente è come sembra|Focus"]],
+  ["Zendaya","int",["Dune","Dune – Parte due|Dune: Part Two","Spider-Man: Homecoming","Spider-Man: Far From Home","Spider-Man: No Way Home","The Greatest Showman","Challengers","Malcolm & Marie","Space Jam: New Legends","Smallfoot – Il mio amico delle nevi|Smallfoot"]],
+  ["Timothée Chalamet","int",["Dune","Dune – Parte due|Dune: Part Two","Chiamami col tuo nome|Call Me by Your Name","Wonka","Piccole donne|Little Women","Un giorno di pioggia a New York|A Rainy Day in New York","Lady Bird","Interstellar","Beautiful Boy","Bones and All"]],
+  ["Tom Holland","int",["Spider-Man: Homecoming","Spider-Man: Far From Home","Spider-Man: No Way Home","Captain America: Civil War","Avengers: Infinity War","Avengers: Endgame","Uncharted","The Impossible","Cherry","Onward – Oltre la magia|Onward"]],
+  ["Tom Hardy","int",["Mad Max: Fury Road","Venom","Venom: La furia di Carnage|Venom: Let There Be Carnage","Inception","Dunkirk","Il cavaliere oscuro – Il ritorno|The Dark Knight Rises","Warrior","The Revenant","Legend","La talpa|Tinker Tailor Soldier Spy"]],
+  ["Cillian Murphy","int",["Oppenheimer","28 giorni dopo|28 Days Later","Inception","Dunkirk","Batman Begins","Il cavaliere oscuro – Il ritorno|The Dark Knight Rises","Il vento che accarezza l’erba|The Wind That Shakes the Barley","Sunshine","Red Eye","A Quiet Place Part II|Un posto tranquillo 2"]],
+  ["Jason Statham","int",["The Transporter|Transporter","Transporter: Extreme|Transporter 2","Crank","Mechanic|The Mechanic","Fast & Furious 7|Furious 7","Fast & Furious – Hobbs & Shaw|Hobbs & Shaw","Snatch – Lo strappo|Snatch","Lock & Stock – Pazzi scatenati|Lock, Stock and Two Smoking Barrels","Spy","Shark – Il primo squalo|The Meg"]],
+  ["Vin Diesel","int",["Fast & Furious|The Fast and the Furious","Fast & Furious 5|Fast Five","Fast X","xXx","Guardiani della Galassia|Guardians of the Galaxy","Riddick","Le cronache di Riddick|The Chronicles of Riddick","Pitch Black","Il gigante di ferro|The Iron Giant","Bloodshot"]],
+  ["Jack Nicholson","int",["Shining|The Shining","Qualcuno volò sul nido del cuculo|One Flew Over the Cuckoo’s Nest","Batman","The Departed – Il bene e il male|The Departed","Chinatown","Voglia di tenerezza|Terms of Endearment","Qualcosa è cambiato|As Good as It Gets","Codice d’onore|A Few Good Men","Le streghe di Eastwick|The Witches of Eastwick","Tutto può succedere|Something’s Gotta Give"]],
+  ["Marilyn Monroe","int",["Quando la moglie è in vacanza|The Seven Year Itch","A qualcuno piace caldo|Some Like It Hot","Gli uomini preferiscono le bionde|Gentlemen Prefer Blondes","Come sposare un milionario|How to Marry a Millionaire","Fermata d’autobus|Bus Stop","Niagara","Il principe e la ballerina|The Prince and the Showgirl","Facciamo l’amore|Let’s Make Love","Gli spostati|The Misfits","Il fiume senza ritorno|River of No Return"]],
+  ["Audrey Hepburn","int",["Colazione da Tiffany|Breakfast at Tiffany’s","Vacanze romane|Roman Holiday","My Fair Lady","Sabrina","Cenerentola a Parigi|Funny Face","Sciarada|Charade","Guerra e pace|War and Peace","La storia di una monaca|The Nun’s Story","Due per la strada|Two for the Road","Come rubare un milione di dollari e vivere felici|How to Steal a Million"]],
+  ["Charlie Chaplin","int",["Tempi moderni|Modern Times","Il monello|The Kid","Il grande dittatore|The Great Dictator","Luci della ribalta|Limelight","La febbre dell’oro|The Gold Rush","Luci della città|City Lights","Il circo|The Circus","Monsieur Verdoux","Vita da cani|A Dog’s Life","Charlot soldato|Shoulder Arms"]],
+  ["Marlon Brando","int",["Il padrino|The Godfather","Un tram che si chiama Desiderio|A Streetcar Named Desire","Apocalypse Now","Fronte del porto|On the Waterfront","Ultimo tango a Parigi|Last Tango in Paris","Superman","Viva Zapata!","Il selvaggio|The Wild One","Giulio Cesare|Julius Caesar","Gli ammutinati del Bounty|Mutiny on the Bounty"]],
+  ["Dustin Hoffman","int",["Il laureato|The Graduate","Rain Man","Tootsie","Kramer contro Kramer|Kramer vs. Kramer","Un uomo da marciapiede|Midnight Cowboy","Il maratoneta|Marathon Man","Tutti gli uomini del presidente|All the President’s Men","Hook – Capitan Uncino|Hook","Piccolo grande uomo|Little Big Man","Kung Fu Panda"]],
+  ["Jack Black","int",["School of Rock","Jumanji: Benvenuti nella giungla|Jumanji: Welcome to the Jungle","Kung Fu Panda","Super Mario Bros. – Il film|The Super Mario Bros. Movie","Nacho Libre","King Kong","Shallow Hal – Amore a prima vista|Shallow Hal","High Fidelity – Alta fedeltà|High Fidelity","The Holiday – L’amore non va in vacanza|The Holiday","Piccoli brividi|Goosebumps"]],
+  ["Liam Neeson","int",["Schindler’s List – La lista di Schindler|Schindler’s List","Taken – Io vi troverò|Taken","Star Wars: Episodio I – La minaccia fantasma|Star Wars: Episode I – The Phantom Menace","Love Actually","Michael Collins","Rob Roy","Batman Begins","Gangs of New York","Unknown – Senza identità|Unknown","The Grey"]],
+  ["Russell Crowe","int",["Il gladiatore|Gladiator","A Beautiful Mind","Master & Commander – Sfida ai confini del mare|Master and Commander: The Far Side of the World","Les Misérables","Insider – Dietro la verità|The Insider","L.A. Confidential","Cinderella Man – Una ragione per combattere|Cinderella Man","American Gangster","Noah","Robin Hood"]],
+  ["Joaquin Phoenix","int",["Joker","Il gladiatore|Gladiator","Her","Walk the Line – Quando l’amore brucia l’anima|Walk the Line","The Master","Signs","The Village","Napoleon","C’mon C’mon","Beau ha paura|Beau Is Afraid"]],
+  ["Jake Gyllenhaal","int",["Donnie Darko","I segreti di Brokeback Mountain|Brokeback Mountain","Nightcrawler – Lo sciacallo|Nightcrawler","Spider-Man: Far From Home","Zodiac","Prisoners","Source Code","Jarhead","Southpaw – L’ultima sfida|Southpaw","Il giorno dopo domani|The Day After Tomorrow"]],
+  ["Kate Winslet","int",["Titanic","Revolutionary Road","Se mi lasci ti cancello|Eternal Sunshine of the Spotless Mind","The Reader – A voce alta|The Reader","Ragione e sentimento|Sense and Sensibility","Creature del cielo|Heavenly Creatures","Quills – La penna dello scandalo|Quills","The Holiday – L’amore non va in vacanza|The Holiday","Steve Jobs","Avatar: La via dell’acqua|Avatar: The Way of Water"]],
+  ["Sigourney Weaver","int",["Alien","Aliens – Scontro finale|Aliens","Alien 3","Alien – La clonazione|Alien Resurrection","Ghostbusters – Acchiappafantasmi|Ghostbusters","Avatar","Gorilla nella nebbia|Gorillas in the Mist","Una donna in carriera|Working Girl","Galaxy Quest","WALL-E"]],
+  ["Charlize Theron","int",["Mad Max: Fury Road","Monster","Atomica bionda|Atomic Blonde","Fast & Furious 8|The Fate of the Furious","Prometheus","Biancaneve e il cacciatore|Snow White and the Huntsman","L’avvocato del diavolo|The Devil’s Advocate","Le regole della casa del sidro|The Cider House Rules","Un colpo all’italiana|The Italian Job","Bombshell – La voce dello scandalo|Bombshell"]],
+  ["Daniel Radcliffe","int",["Harry Potter e la pietra filosofale|Harry Potter and the Philosopher’s Stone","Harry Potter e la camera dei segreti|Harry Potter and the Chamber of Secrets","Harry Potter e il prigioniero di Azkaban|Harry Potter and the Prisoner of Azkaban","Harry Potter e il calice di fuoco|Harry Potter and the Goblet of Fire","Harry Potter e l’Ordine della Fenice|Harry Potter and the Order of the Phoenix","Harry Potter e il Principe Mezzosangue|Harry Potter and the Half-Blood Prince","Harry Potter e i Doni della Morte – Parte 1|Harry Potter and the Deathly Hallows: Part 1","Harry Potter e i Doni della Morte – Parte 2|Harry Potter and the Deathly Hallows: Part 2","La donna in nero|The Woman in Black","Swiss Army Man"]],
+  ["Chris Pratt","int",["Guardiani della Galassia|Guardians of the Galaxy","Guardiani della Galassia Vol. 2|Guardians of the Galaxy Vol. 2","Guardiani della Galassia Vol. 3|Guardians of the Galaxy Vol. 3","Jurassic World","Jurassic World: Il regno distrutto|Jurassic World: Fallen Kingdom","Super Mario Bros. – Il film|The Super Mario Bros. Movie","Passengers","I magnifici 7|The Magnificent Seven","The Lego Movie","Moneyball – L’arte di vincere|Moneyball"]],
+  ["Mark Wahlberg","int",["Ted","The Fighter","Transformers 4 – L’era dell’estinzione|Transformers: Age of Extinction","The Departed – Il bene e il male|The Departed","Boogie Nights – L’altra Hollywood|Boogie Nights","Pain & Gain – Muscoli e denaro|Pain & Gain","Un colpo all’italiana|The Italian Job","Lone Survivor","Shooter","La tempesta perfetta|The Perfect Storm"]],
+  ["Robert Pattinson","int",["Twilight","The Twilight Saga: New Moon|Twilight Saga: New Moon","The Twilight Saga: Eclipse|Twilight Saga: Eclipse","The Twilight Saga: Breaking Dawn – Parte 1|The Twilight Saga: Breaking Dawn – Part 1","The Batman","Tenet","Harry Potter e il calice di fuoco|Harry Potter and the Goblet of Fire","Remember Me","Come l’acqua per gli elefanti|Water for Elephants","The Lighthouse"]],
+  ["Colin Firth","int",["Il discorso del re|The King’s Speech","Il diario di Bridget Jones|Bridget Jones’s Diary","Kingsman – Secret Service|Kingsman: The Secret Service","Mamma Mia!","Love Actually","A Single Man","Shakespeare in Love","Il paziente inglese|The English Patient","La talpa|Tinker Tailor Soldier Spy","1917"]],
+  ["Hugh Grant","int",["Notting Hill","Quattro matrimoni e un funerale|Four Weddings and a Funeral","Il diario di Bridget Jones|Bridget Jones’s Diary","Love Actually","Ragione e sentimento|Sense and Sensibility","Mickey occhi blu|Mickey Blue Eyes","Un ragazzo|About a Boy","Music & Lyrics","Paddington 2","The Gentlemen"]],
+
+  ["Roberto Benigni","it",["La vita è bella|Life Is Beautiful","Johnny Stecchino","Il mostro","Pinocchio","Non ci resta che piangere","Down by Law|Daunbailò","Il piccolo diavolo","Berlinguer ti voglio bene","Tu mi turbi","La tigre e la neve"]],
+  ["Checco Zalone","it",["Cado dalle nubi","Che bella giornata","Sole a catinelle","Quo vado?","Tolo Tolo"]],
+  ["Alberto Sordi","it",["Un americano a Roma","Il medico della mutua","Il marchese del Grillo","Una vita difficile","Il vigile","Un borghese piccolo piccolo","Il vedovo","Tutti a casa","La grande guerra","Il tassinaro"]],
+  ["Totò","it",["Miseria e nobiltà","Totò, Peppino e la malafemmina","I soliti ignoti","Uccellacci e uccellini","Totò cerca casa","Totò a colori","La banda degli onesti","Totò sceicco","Operazione San Gennaro","Totò e Cleopatra"]],
+  ["Sophia Loren","it",["La ciociara|Two Women","Matrimonio all’italiana|Marriage Italian Style","Ieri, oggi, domani|Yesterday, Today and Tomorrow","Una giornata particolare|A Special Day","I girasoli|Sunflower","El Cid","La contessa di Hong Kong|A Countess from Hong Kong","Il ragazzo sul delfino|Boy on a Dolphin","Orchidea nera|Black Orchid","Nine"]],
+  ["Marcello Mastroianni","it",["La dolce vita","8½|8½|Otto e mezzo|8 1/2","Divorzio all’italiana|Divorce Italian Style","Una giornata particolare|A Special Day","I soliti ignoti|Big Deal on Madonna Street","Ieri, oggi, domani|Yesterday, Today and Tomorrow","Matrimonio all’italiana|Marriage Italian Style","La notte","Ginger e Fred|Ginger and Fred","Oci ciornie|Dark Eyes"]],
+  ["Monica Bellucci","it",["Malèna","Matrix Reloaded|The Matrix Reloaded","Matrix Revolutions|The Matrix Revolutions","La passione di Cristo|The Passion of the Christ","Spectre","Dracula di Bram Stoker|Bram Stoker’s Dracula","Irréversible","Il patto dei lupi|Brotherhood of the Wolf","Shoot ’Em Up – Spara o muori|Shoot ’Em Up","I fratelli Grimm e l’incantevole strega|The Brothers Grimm"]],
+  ["Toni Servillo","it",["La grande bellezza|The Great Beauty","Gomorra","Il divo","Le conseguenze dell’amore","L’uomo in più","Viva la libertà","Gorbaciof","Una vita tranquilla","Le confessioni","È stata la mano di Dio|The Hand of God"]],
+  ["Bud Spencer","it",["Altrimenti ci arrabbiamo!","Piedone lo sbirro","Lo chiamavano Trinità…|They Call Me Trinity","…continuavano a chiamarlo Trinità|Trinity Is Still My Name","Banana Joe","Pari e dispari","Occhio alla penna","Io sto con gli ippopotami","Nati con la camicia","Dio perdona… io no!|Dio perdona io no"]],
+  ["Terence Hill","it",["Lo chiamavano Trinità…|They Call Me Trinity","…continuavano a chiamarlo Trinità|Trinity Is Still My Name","Il mio nome è Nessuno|My Name Is Nobody","Altrimenti ci arrabbiamo!","Pari e dispari","Occhio alla penna","Nati con la camicia","Più forte ragazzi!","Chi trova un amico trova un tesoro","Un genio, due compari, un pollo|Un genio due compari e un pollo"]],
+  ["Massimo Troisi","it",["Il postino|Il Postino","Ricomincio da tre","Non ci resta che piangere","Scusate il ritardo","Le vie del Signore sono finite","Pensavo fosse amore… invece era un calesse","Hotel Colonial","Splendor","Che ora è?"]],
+  ["Carlo Verdone","it",["Un sacco bello","Bianco, rosso e Verdone","Borotalco","Acqua e sapone","Troppo forte","Compagni di scuola","Maledetto il giorno che t’ho incontrato","Perdiamoci di vista!","Viaggi di nozze","Gallo cedrone"]],
+  ["Pierfrancesco Favino","it",["Romanzo criminale","Il traditore","Gli anni più belli","Hammamet","Padrenostro","Suburra","L’ultima notte di Amore","Comandante","Miracolo a Sant’Anna|Miracle at St. Anna","Angeli e demoni|Angels & Demons"]],
+  ["Paolo Villaggio","it",["Fantozzi","Il secondo tragico Fantozzi","Fantozzi contro tutti","Fantozzi subisce ancora","Superfantozzi","Fantozzi va in pensione","Fantozzi alla riscossa","Fantozzi in paradiso","Fantozzi – Il ritorno","La voce della luna"]],
+  ["Vittorio Gassman","it",["Il sorpasso","I soliti ignoti|Big Deal on Madonna Street","Profumo di donna|Scent of a Woman","C’eravamo tanto amati","La grande guerra","Riso amaro|Bitter Rice","L’armata Brancaleone","I mostri","Il mattatore","Brancaleone alle crociate"]],
+  ["Paola Cortellesi","it",["C’è ancora domani|There’s Still Tomorrow","Mamma o papà?","Scusate se esisto!","Gli ultimi saranno ultimi","Nessuno mi può giudicare","Come un gatto in tangenziale","Maschi contro femmine","Un boss in salotto"]],
+  ["Adriano Celentano","it",["Yuppi du","Asso","Il bisbetico domato","Bluff – Storia di truffe e di imbroglioni|Bluff","Serafino","Er più – Storia d’amore e di coltello|Er più","Innamorato pazzo","Il burbero","Mani di velluto","Joan Lui"]],
+  ["Claudia Cardinale","it",["C’era una volta il West|Once Upon a Time in the West","Il Gattopardo|The Leopard","8½|8½|Otto e mezzo|8 1/2","La ragazza con la valigia|Girl with a Suitcase","Rocco e i suoi fratelli|Rocco and His Brothers","I soliti ignoti|Big Deal on Madonna Street","La Pantera Rosa|The Pink Panther","Fitzcarraldo","Il giorno della civetta","La ragazza di Bube"]]
+];
+
+/* Se accanto a questo file c’è actors-data.js (generato da build-data.mjs con TMDB),
+   si usano quei dati; altrimenti l’elenco incorporato qui sopra. */
+const EXT = (typeof window !== "undefined" && window.CIAK_DATA && Array.isArray(window.CIAK_DATA.actors)) ? window.CIAK_DATA : null;
+function validActor(a) {
+  return Array.isArray(a) && typeof a[0] === "string" && (a[1] === "int" || a[1] === "it") &&
+    Array.isArray(a[2]) && a[2].length > 0 && a[2].every(x => typeof x === "string");
+}
+const EXT_ACTORS = EXT ? EXT.actors.filter(validActor) : [];
+const FROM_TMDB = EXT_ACTORS.length >= 20;
+const ACTORS = FROM_TMDB ? EXT_ACTORS : BUILTIN_ACTORS;
+const HINTS = 10;
+
+const TEAMS = [
+  { key: "red",    color: "#E5484D" },
+  { key: "blue",   color: "#3E7BFA" },
+  { key: "green",  color: "#1FA971" },
+  { key: "yellow", color: "#F5B301" }
+];
+const VERSION = "0.5.1";
+const REPO_URL = "https://github.com/mauriziocoro/ciak";
+const AUTHOR_URL = "https://github.com/mauriziocoro";
+const TMDB_URL = "https://www.themoviedb.org";
+
+/* ------------------------------------------------------------------ */
+/* Traduzioni / Translations. Per aggiungere una lingua: copiare il    */
+/* blocco "en", tradurlo e aggiungere il codice a LANGS.               */
+/* Segnaposto: {nome}. Plurali: chiave.one / chiave.other.             */
+/* ------------------------------------------------------------------ */
+const LANGS = ["it", "en"];
+const STR = {
+  it: {
+    protoTitle: "prototipo", language: "Lingua",
+    "tagline": "Il party game su attori e film. Un telefono, tanti amici.",
+    newGame: "Nuova partita", history: "Storico partite", credits: "Crediti",
+    localNote: "Prototipo: i nomi e lo storico restano su questo dispositivo.",
+    tmdbNote: "Dati dei film da TMDB. Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB.",
+    back: "Indietro", start: "Inizia partita", you: "Tu",
+    "team.red": "Squadra Rossa", "team.blue": "Squadra Blu", "team.green": "Squadra Verde", "team.yellow": "Squadra Gialla",
+    "kind.guess": "Indovina l’attore", "kind.chain": "Catena attore e film", "kind.solo": "In solitario",
+    "mode.guess": "Uno indovina, gli altri dicono i film in cui recita. A tempo.",
+    "mode.chain": "Attore, film, attore, film… chi non risponde viene eliminato. Giudica il gruppo.",
+    "mode.solo": "Scrivi i film dell’attore: l’app controlla i titoli, italiani, inglesi o originali. Un solo timer per tutta la partita.",
+    secGame: "Gioco", secPlayers: "Chi gioca?", secRules: "Regole",
+    noPlayers: "Aggiungi i nomi dei giocatori: li ritroverai alla prossima partita.",
+    namePlaceholder: "Nome del giocatore", nameLabel: "Nome del nuovo giocatore", add: "Aggiungi",
+    removePlayer: "Rimuovi {n} dalla lista", selectedCount: "{n} selezionati",
+    soloPlays: "{n} gioca da solo", soloNoName: "Nessun nome: giocherai come “Tu”",
+    format: "Formato", ffa: "Tutti contro tutti", teams: "A squadre", teamCount: "Squadre",
+    teamChange: "{n}: {team}. Tocca per cambiare squadra", shuffleTeams: "Mescola le squadre",
+    pickForTeams: "Seleziona i giocatori per formare le squadre.",
+    uneven: "Squadre di dimensioni diverse: quella più numerosa avrà più turni.",
+    rounds: "Manche", totalTime: "Tempo totale", turnSeconds: "Secondi a turno", sec: "{n} s",
+    skipPenalty: "Salto = −1 punto", yes: "Sì", no: "No",
+    pool: "Attori in gioco", poolAll: "Tutti", poolInt: "Internazionali", poolIt: "Italiani",
+    poolCount: "{n} attori nel mazzo", dec: "Diminuisci: {label}", inc: "Aumenta: {label}",
+    "v.solo": "Per il solitario seleziona un solo giocatore.", "v.min2": "Seleziona almeno 2 giocatori.",
+    "v.teamsMin": "A squadre servono almeno {n} giocatori.",
+    "v.teamGuess": "{team} ha meno di 2 giocatori: uno indovina, gli altri descrivono.",
+    "v.teamEmpty": "{team} non ha giocatori.",
+    roundTurn: "Manche {r} di {n} · turno {t} di {m}", upNext: "Tocca a",
+    readyTeams: "{name} non guarda lo schermo. I compagni di squadra ({team}) vedono l’attore e dicono i film in cui recita, senza dire il nome.",
+    readyFfa: "{name} non guarda lo schermo. Tutti gli altri vedono l’attore e dicono i film in cui recita, senza dire il nome.",
+    go: "Via! ({n} secondi)", score: "Punteggio", quit: "Abbandona la partita", quitSure: "Sicuro? Tocca ancora per uscire",
+    paused: "In pausa", pausedLeft: "Restano {n} secondi.", resume: "Riprendi", isGuessing: "{name} indovina",
+    showHints: "Mostra 10 film famosi", hintsTitle: "Film famosi:", guessedCount: "Indovinati: {n}",
+    skip: "Salta", gotIt: "Indovinato", undo: "Annulla ultimo", pause: "Pausa",
+    endRound: "Fine della manche {n}", endTurn: "Fine turno", timeUp: "Tempo!", scored: "{name} ha fatto",
+    turnActors: "Attori del turno", wasGuessed: "Indovinato", wasSkipped: "Saltato", noActorsTurn: "Nessun attore in questo turno.",
+    nextRound: "Prossima manche", nextTurn: "Prossimo turno", seeResults: "Vedi i risultati",
+    gameOver: "Gioco finito", winsGame: "{n} vince!", tieGame: "Pareggio tra {n}", and: " e ",
+    standings: "Classifica", perPlayer: "Attori indovinati dai singoli", rematch: "Rivincita", toHome: "Torna alla home",
+    promptFilm: "Dì un film in cui recita {s}", promptFilmAny: "Dì un film in cui recita l’attore o l’attrice appena nominato",
+    promptActor: "Dì un attore o un’attrice che compare in “{s}”", promptActorAny: "Dì un attore o un’attrice che compare nel film appena nominato",
+    typedFilm: "Film detto (facoltativo)", typedActor: "Attore detto (facoltativo)",
+    typedFilmLabel: "Quale film ha detto? (facoltativo)", typedActorLabel: "Quale attore ha detto? (facoltativo)",
+    chainNote: "Il gruppo decide se la risposta è giusta. Se scrivi cosa è stato detto, lo ritrovi nella domanda dopo.",
+    alreadySaid: "Già detti in questa catena: {list}", groupHints: "Per il gruppo, alcuni suoi film:", showFilmsOf: "Mostra 10 film di {n}",
+    correct: "Risposta giusta", pass: "Passa", wrong: "Sbagliata: fuori", playersLabel: "Giocatori",
+    stOut: ", eliminato", stPassed: ", ha passato", stCurrent: ", di turno", passedTag: "(passa)",
+    roundWinner: "{n} vince la manche", noPoints: "Nessun punto", noneAnswered: "Nessuno è riuscito a rispondere: sono tutti eliminati.",
+    soloTag: "In solitario",
+    soloIntro: "Hai {n} secondi in tutto. Il tempo si ferma quando passi all’attore successivo e riparte quando tocchi per continuare.",
+    soloIntro2: "Scrivi più film possibile in cui recita l’attore. Vanno bene i titoli italiani, inglesi e originali.",
+    actorN: "Attore {n}", moviePlaceholder: "Scrivi un film…", movieLabel: "Titolo di un film", send: "Invia",
+    moviesFound: "Film trovati: ", moveOn: "Passa al prossimo attore (pausa)",
+    "fb.already": "Già detto: {t}", "fb.right": "Giusto: {t}", "fb.ambiguous": "Ci sono più film con questo titolo: scrivi il titolo completo.",
+    "fb.unknown": "Non riconosciuto.", "fb.notInList": " Non è nel mio elenco ({n} film per questo attore). Se è davvero un suo film: ",
+    countAnyway: "Conta lo stesso", "fb.counted": "Contato: {t}",
+    clockPaused: "Tempo in pausa: restano {n} secondi", clockOver: "Tempo scaduto",
+    moviesFoundLabel: "Film trovati", youWrote: "Hai scritto", noMovies: "Nessun film.", youMissed: "Ti mancavano",
+    nextActor: "Prossimo attore: il tempo riparte", seeResult: "Vedi il risultato",
+    soloOver: "{n} · partita finita", byActor: "Attore per attore", playAgain: "Gioca ancora",
+    "movies.one": "{n} film", "movies.other": "{n} film",
+    "actors.one": "{n} attore", "actors.other": "{n} attori", "roundsN.one": "{n} manche", "roundsN.other": "{n} manche",
+    historyTitle: "Storico", historyEmpty: "Qui compariranno le partite concluse.",
+    winnerOf: "Vince {n}", tieOf: "Pareggio: {n}", soloLine: "{n}: {p}",
+    clearHistory: "Cancella lo storico", clearSure: "Sicuro? Tocca ancora per cancellare tutto",
+    "cr.title": "Crediti", "cr.version": "Versione {v} (prototipo)",
+    "cr.madeBy": "Creato da", "cr.source": "Codice sorgente su GitHub",
+    "cr.data": "Dati", "cr.dataBuiltin": "Elenco incorporato di {n} attori, compilato a mano.",
+    "cr.dataTmdb": "{n} attori e relativi film da TMDB (dati generati il {d}).",
+    "cr.tmdb": "Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB.", "cr.tmdbLink": "Vai a TMDB",
+    "cr.fonts": "Caratteri", "cr.fontsText": "Bricolage Grotesque e Figtree, da Google Fonts (licenza SIL Open Font License).",
+    "cr.privacy": "Privacy", "cr.privacyText": "I nomi dei giocatori, le impostazioni e lo storico restano sul tuo dispositivo: l’app non invia dati a nessuno.",
+    "cr.ai": "Sviluppo", "cr.aiText": "Sviluppato con l’aiuto di Claude, l’assistente di Anthropic."
+  },
+  en: {
+    protoTitle: "prototype", language: "Language",
+    "tagline": "The party game about actors and movies. One phone, lots of friends.",
+    newGame: "New game", history: "Game history", credits: "Credits",
+    localNote: "Prototype: names and history stay on this device.",
+    tmdbNote: "Movie data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    back: "Back", start: "Start game", you: "You",
+    "team.red": "Red team", "team.blue": "Blue team", "team.green": "Green team", "team.yellow": "Yellow team",
+    "kind.guess": "Guess the actor", "kind.chain": "Actor–movie chain", "kind.solo": "Solo",
+    "mode.guess": "One person guesses while the others name movies the actor appeared in. Timed.",
+    "mode.chain": "Actor, movie, actor, movie… whoever can’t answer is out. The group is the judge.",
+    "mode.solo": "Type the actor’s movies: the app checks the titles, in English, Italian or the original language. One timer for the whole game.",
+    secGame: "Game", secPlayers: "Who’s playing?", secRules: "Rules",
+    noPlayers: "Add the players’ names: they’ll be saved for next time.",
+    namePlaceholder: "Player name", nameLabel: "New player’s name", add: "Add",
+    removePlayer: "Remove {n} from the list", selectedCount: "{n} selected",
+    soloPlays: "{n} plays solo", soloNoName: "No name: you’ll play as “You”",
+    format: "Format", ffa: "Free for all", teams: "Teams", teamCount: "Teams",
+    teamChange: "{n}: {team}. Tap to change team", shuffleTeams: "Shuffle teams",
+    pickForTeams: "Select players to form teams.",
+    uneven: "Teams of different sizes: the larger team gets more turns.",
+    rounds: "Rounds", totalTime: "Total time", turnSeconds: "Seconds per turn", sec: "{n} s",
+    skipPenalty: "Skip = −1 point", yes: "Yes", no: "No",
+    pool: "Actors in play", poolAll: "All", poolInt: "International", poolIt: "Italian",
+    poolCount: "{n} actors in the deck", dec: "Decrease: {label}", inc: "Increase: {label}",
+    "v.solo": "For solo play, select just one player.", "v.min2": "Select at least 2 players.",
+    "v.teamsMin": "Team play needs at least {n} players.",
+    "v.teamGuess": "{team} has fewer than 2 players: one guesses, the others describe.",
+    "v.teamEmpty": "{team} has no players.",
+    roundTurn: "Round {r} of {n} · turn {t} of {m}", upNext: "Up next",
+    readyTeams: "{name} looks away. Teammates ({team}) see the actor and name movies they appeared in, without saying the name.",
+    readyFfa: "{name} looks away. Everyone else sees the actor and names movies they appeared in, without saying the name.",
+    go: "Go! ({n} seconds)", score: "Score", quit: "Quit game", quitSure: "Sure? Tap again to quit",
+    paused: "Paused", pausedLeft: "{n} seconds left.", resume: "Resume", isGuessing: "{name} is guessing",
+    showHints: "Show 10 famous movies", hintsTitle: "Famous movies:", guessedCount: "Guessed: {n}",
+    skip: "Skip", gotIt: "Got it", undo: "Undo last", pause: "Pause",
+    endRound: "End of round {n}", endTurn: "End of turn", timeUp: "Time’s up!", scored: "{name} scored",
+    turnActors: "Actors this turn", wasGuessed: "Guessed", wasSkipped: "Skipped", noActorsTurn: "No actors this turn.",
+    nextRound: "Next round", nextTurn: "Next turn", seeResults: "See results",
+    gameOver: "Game over", winsGame: "{n} wins!", tieGame: "Tie between {n}", and: " and ",
+    standings: "Standings", perPlayer: "Actors guessed by each player", rematch: "Rematch", toHome: "Back to home",
+    promptFilm: "Name a movie starring {s}", promptFilmAny: "Name a movie starring the actor just named",
+    promptActor: "Name an actor who appears in “{s}”", promptActorAny: "Name an actor who appears in the movie just named",
+    typedFilm: "Movie said (optional)", typedActor: "Actor said (optional)",
+    typedFilmLabel: "Which movie did they say? (optional)", typedActorLabel: "Which actor did they say? (optional)",
+    chainNote: "The group decides whether the answer is right. If you type what was said, it shows up in the next question.",
+    alreadySaid: "Already said in this chain: {list}", groupHints: "For the group, some of their movies:", showFilmsOf: "Show 10 movies of {n}",
+    correct: "Correct answer", pass: "Pass", wrong: "Wrong: out", playersLabel: "Players",
+    stOut: ", eliminated", stPassed: ", passed", stCurrent: ", up now", passedTag: "(passed)",
+    roundWinner: "{n} wins the round", noPoints: "No points", noneAnswered: "Nobody could answer: everyone is out.",
+    soloTag: "Solo",
+    soloIntro: "You have {n} seconds in total. The clock stops when you move on to the next actor and restarts when you tap to continue.",
+    soloIntro2: "Type as many movies starring the actor as you can. English, Italian and original titles all work.",
+    actorN: "Actor {n}", moviePlaceholder: "Type a movie…", movieLabel: "Movie title", send: "Send",
+    moviesFound: "Movies found: ", moveOn: "Move to next actor (pauses the clock)",
+    "fb.already": "Already said: {t}", "fb.right": "Correct: {t}", "fb.ambiguous": "Several movies match this title: type the full title.",
+    "fb.unknown": "Not recognised.", "fb.notInList": " It isn’t in my list ({n} movies for this actor). If it really is one of theirs: ",
+    countAnyway: "Count it anyway", "fb.counted": "Counted: {t}",
+    clockPaused: "Clock paused: {n} seconds left", clockOver: "Time’s up",
+    moviesFoundLabel: "Movies found", youWrote: "You wrote", noMovies: "No movies.", youMissed: "You missed",
+    nextActor: "Next actor: the clock restarts", seeResult: "See result",
+    soloOver: "{n} · game over", byActor: "Actor by actor", playAgain: "Play again",
+    "movies.one": "{n} movie", "movies.other": "{n} movies",
+    "actors.one": "{n} actor", "actors.other": "{n} actors", "roundsN.one": "{n} round", "roundsN.other": "{n} rounds",
+    historyTitle: "History", historyEmpty: "Finished games will show up here.",
+    winnerOf: "Winner: {n}", tieOf: "Tie: {n}", soloLine: "{n}: {p}",
+    clearHistory: "Clear history", clearSure: "Sure? Tap again to clear everything",
+    "cr.title": "Credits", "cr.version": "Version {v} (prototype)",
+    "cr.madeBy": "Made by", "cr.source": "Source code on GitHub",
+    "cr.data": "Data", "cr.dataBuiltin": "Built-in list of {n} actors, compiled by hand.",
+    "cr.dataTmdb": "{n} actors and their movies from TMDB (data generated on {d}).",
+    "cr.tmdb": "This product uses the TMDB API but is not endorsed or certified by TMDB.", "cr.tmdbLink": "Visit TMDB",
+    "cr.fonts": "Fonts", "cr.fontsText": "Bricolage Grotesque and Figtree, from Google Fonts (SIL Open Font License).",
+    "cr.privacy": "Privacy", "cr.privacyText": "Player names, settings and history stay on your device: the app doesn’t send data to anyone.",
+    "cr.ai": "Development", "cr.aiText": "Built with the help of Claude, Anthropic’s assistant."
+  }
+};
+let LANG = "it";
+function detectLang() {
+  try { return String(navigator.language || "").toLowerCase().startsWith("it") ? "it" : "en"; } catch (e) { return "it"; }
+}
+function t(key, vars) {
+  let s = (STR[LANG] && STR[LANG][key]);
+  if (s === undefined) s = STR.it[key];
+  if (s === undefined) s = key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split("{" + k + "}").join(String(v));
+  return s;
+}
+function tn(key, n, vars) { return t(key + (n === 1 ? ".one" : ".other"), Object.assign({ n }, vars || {})); }
+function teamName(i) { return t("team." + TEAMS[i].key); }
+
+/* ------------------------------------------------------------------ */
+/* Confronto dei titoli (solitario): normalizzazione + tolleranza      */
+/* ------------------------------------------------------------------ */
+const STOP = new Set(["il","lo","la","i","gli","le","l","un","uno","una","the","a","an","and","e","of","di"]);
+function norm(s) {
+  const words = String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’'`]/g, " ").replace(/&/g, " ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  const kept = words.filter(w => !STOP.has(w));
+  return (kept.length ? kept : words).join(" ");
+}
+/* Numeri e numeri romani devono coincidere: «Parte II» non è «Parte III». */
+function numSig(s) {
+  return s.split(" ").filter(w => /^(\d+|ii|iii|iv|v|vi|vii|viii|ix|x)$/.test(w)).join(",");
+}
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+/* Ogni film: "Titolo italiano|Titolo inglese|Titolo originale|…".
+   Il primo alias è il titolo italiano, il secondo quello inglese (se manca, il primo). Tutti sono accettati. */
+const DB = ACTORS.map(([name, type, films]) => ({
+  name, type,
+  films: films.map(f => {
+    const aliases = f.split("|");
+    const full = new Set(), part = new Set();
+    aliases.forEach(a => {
+      const k = norm(a); if (k) full.add(k);
+      a.split(/\s+[–—-]\s+|:\s+/).forEach(p => { const kp = norm(p); if (kp.length >= 3) part.add(kp); });
+    });
+    return { titleIt: aliases[0], titleEn: aliases[1] || aliases[0], full: [...full], part: [...part].filter(k => !full.has(k)) };
+  })
+}));
+function ft(f) { return LANG === "en" ? f.titleEn : f.titleIt; }
+/* Suggerimenti: al massimo 2 film per saga (stesso inizio del titolo inglese),
+   così non sono tutti dello stesso franchise. Se mancano film, si completa nell'ordine di fama. */
+function franchiseKey(f) {
+  const first = f.titleEn.split(/\s+[–—-]\s+|:\s+/)[0];
+  return norm(first).split(" ").slice(0, 2).join(" ");
+}
+function pickHints(films, max = HINTS, perFranchise = 2) {
+  const count = {}, chosen = [], rest = [];
+  for (const f of films) {
+    const k = franchiseKey(f);
+    if (chosen.length < max && (count[k] || 0) < perFranchise) { count[k] = (count[k] || 0) + 1; chosen.push(f); }
+    else rest.push(f);
+  }
+  for (const f of rest) { if (chosen.length >= max) break; chosen.push(f); }
+  return chosen;
+}
+function matchFilm(actor, input) {
+  const k = norm(input);
+  if (!k) return { status: "empty" };
+  const pick = fn => actor.films.map((f, i) => fn(f) ? i : -1).filter(i => i >= 0);
+  const exact = pick(f => f.full.includes(k));
+  if (exact.length === 1) return { status: "ok", idx: exact[0] };
+  if (exact.length > 1) return { status: "ambiguous" };
+  const part = pick(f => f.part.includes(k));
+  if (part.length === 1) return { status: "ok", idx: part[0] };
+  if (part.length > 1) return { status: "ambiguous" };
+  if (k.length >= 5) {
+    const has = key => (" " + key + " ").includes(" " + k + " ");
+    const inside = pick(f => f.full.some(has) || f.part.some(has));
+    if (inside.length === 1) return { status: "ok", idx: inside[0] };
+    if (inside.length > 1) return { status: "ambiguous" };
+  }
+  const thr = k.length <= 5 ? 0 : k.length <= 10 ? 1 : k.length <= 18 ? 2 : 3;
+  if (thr > 0) {
+    let best = Infinity, who = [];
+    actor.films.forEach((f, i) => {
+      const d = Math.min(...f.full.concat(f.part).filter(x => numSig(x) === numSig(k)).map(x => lev(k, x)), Infinity);
+      if (d < best) { best = d; who = [i]; } else if (d === best) who.push(i);
+    });
+    if (best <= thr && who.length === 1) return { status: "ok", idx: who[0] };
+  }
+  return { status: "none" };
+}
+
+/* ------------------------------------------------------------------ */
+/* Persistenza: localStorage se disponibile, altrimenti solo memoria.  */
+/* Tutto ciò che si legge viene validato prima dell’uso.               */
+/* ------------------------------------------------------------------ */
+const GAME_NAME = "Ciak!";
+const KEYS = { players: "ciak.players.v1", history: "ciak.history.v1", settings: "ciak.settings.v1" };
+const MAX_NAME = 20, MAX_PLAYERS = 60, MAX_HISTORY = 100;
+
+function load(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch (e) { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* si continua in memoria */ }
+}
+function cleanName(s) { return String(s).replace(/\s+/g, " ").trim().slice(0, MAX_NAME); }
+function clamp(n, lo, hi, dflt) {
+  n = Number(n);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt;
+}
+function loadPlayers() {
+  const a = load(KEYS.players, []);
+  const out = [];
+  if (!Array.isArray(a)) return out;
+  for (const n of a) {
+    if (typeof n !== "string") continue;
+    const c = cleanName(n);
+    if (c && !out.some(x => x.toLowerCase() === c.toLowerCase())) out.push(c);
+    if (out.length >= MAX_PLAYERS) break;
+  }
+  return out;
+}
+function validEntry(g) {
+  return !!g && typeof g === "object" && typeof g.date === "number" &&
+    (g.mode === "ffa" || g.mode === "teams") && (g.kind === undefined || typeof g.kind === "string") &&
+    Array.isArray(g.scores) &&
+    g.scores.every(s => s && typeof s.name === "string" && typeof s.points === "number" &&
+      (s.members === undefined || (Array.isArray(s.members) && s.members.every(m => typeof m === "string"))));
+}
+function loadHistory() {
+  const a = load(KEYS.history, []);
+  return Array.isArray(a) ? a.filter(validEntry).slice(0, MAX_HISTORY) : [];
+}
+function loadSettings() {
+  let s = load(KEYS.settings, {});
+  if (!s || typeof s !== "object") s = {};
+  return {
+    lang: LANGS.includes(s.lang) ? s.lang : null,      // null = non ancora scelta: si usa la lingua del browser
+    game: ["guess", "chain", "solo"].includes(s.game) ? s.game : "guess",
+    mode: s.mode === "teams" ? "teams" : "ffa",
+    teamCount: clamp(s.teamCount, 2, 4, 2),
+    rounds: clamp(s.rounds, 1, 10, 3),
+    seconds: clamp(s.seconds, 30, 120, 60),
+    soloSeconds: clamp(s.soloSeconds, 30, 300, 60),
+    skipPenalty: s.skipPenalty === true,
+    pool: ["all", "int", "it"].includes(s.pool) ? s.pool : "all"
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Stato                                                               */
+/* ------------------------------------------------------------------ */
+const S = {
+  screen: "home",
+  players: loadPlayers(),
+  history: loadHistory(),
+  setup: loadSettings(),
+  selected: [],
+  teamOf: {},
+  draftName: "",
+  game: null,
+  confirmClear: false,
+  confirmQuit: false
+};
+LANG = S.setup.lang || detectLang();
+let ticker = null;
+
+function setLang(code) {
+  if (!LANGS.includes(code)) return;
+  LANG = code;
+  S.setup.lang = code;               // la scelta viene memorizzata
+  save(KEYS.settings, S.setup);
+  render();
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilità DOM (solo textContent: nessun HTML costruito da stringhe)   */
+/* ------------------------------------------------------------------ */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) {
+    for (const [k, v] of Object.entries(props)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "bg") el.style.backgroundColor = v;
+      else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid);
+  }
+  return el;
+}
+function btn(label, cls, onclick, extra) {
+  return h("button", Object.assign({ type: "button", class: "btn " + cls, onclick }, extra || {}), label);
+}
+function extLink(label, url) {
+  return h("a", { class: "extlink", href: url, target: "_blank", rel: "noopener noreferrer" }, label);
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function seg(label, options, value, onChange) {
+  return h("div", { class: "seg", role: "group", "aria-label": label },
+    options.map(([val, text]) =>
+      h("button", { type: "button", "aria-pressed": String(val === value), onclick: () => onChange(val) }, text)));
+}
+function stepper(label, value, min, max, step, onChange, fmt) {
+  return h("div", { class: "row" },
+    h("span", { class: "rowlabel", text: label }),
+    h("div", { class: "stepper", role: "group", "aria-label": label },
+      h("button", { type: "button", class: "sbtn", "aria-label": t("dec", { label }), disabled: value <= min,
+        onclick: () => onChange(Math.max(min, value - step)) }, "−"),
+      h("output", { class: "sval" }, fmt ? fmt(value) : String(value)),
+      h("button", { type: "button", class: "sbtn", "aria-label": t("inc", { label }), disabled: value >= max,
+        onclick: () => onChange(Math.min(max, value + step)) }, "+")));
+}
+function langSwitch() {
+  return h("div", { class: "lang", role: "group", "aria-label": t("language") },
+    [["it", "IT", "Italiano"], ["en", "EN", "English"]].map(([code, label, name]) =>
+      h("button", { type: "button", lang: code, "aria-pressed": String(LANG === code), "aria-label": name, onclick: () => setLang(code) }, label)));
+}
+function go(screen) {
+  S.screen = screen;
+  S.confirmClear = false;
+  S.confirmQuit = false;
+  window.scrollTo(0, 0);
+  render();
+}
+
+/* ------------------------------------------------------------------ */
+/* Audio, vibrazione, schermo sempre acceso (tutto facoltativo)        */
+/* ------------------------------------------------------------------ */
+let audioCtx = null, wake = null;
+function initAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && !audioCtx) audioCtx = new AC();
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) { /* niente audio */ }
+}
+function beep(freq, dur, when) {
+  if (!audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq; g.gain.value = 0.2;
+    o.connect(g); g.connect(audioCtx.destination);
+    const t0 = audioCtx.currentTime + when;
+    o.start(t0); o.stop(t0 + dur);
+  } catch (e) { /* niente audio */ }
+}
+function endSound() {
+  beep(880, 0.18, 0); beep(880, 0.18, 0.25); beep(1175, 0.45, 0.5);
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* ignora */ }
+}
+async function lockScreen() {
+  try { if ("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); } catch (e) { /* ignora */ }
+}
+function unlockScreen() {
+  try { if (wake) { wake.release(); wake = null; } } catch (e) { /* ignora */ }
+}
+
+/* ------------------------------------------------------------------ */
+/* Logica comune                                                       */
+/* ------------------------------------------------------------------ */
+function poolActors() {
+  return DB.filter(a => S.setup.pool === "all" || a.type === S.setup.pool);
+}
+function teamIndexOf(name) {
+  const idx = S.selected.indexOf(name);
+  const tm = S.teamOf[name] !== undefined ? S.teamOf[name] : idx;
+  return ((tm % S.setup.teamCount) + S.setup.teamCount) % S.setup.teamCount;
+}
+function teamCounts() {
+  const counts = Array(S.setup.teamCount).fill(0);
+  S.selected.forEach(n => { counts[teamIndexOf(n)]++; });
+  return counts;
+}
+function validateSetup() {
+  const st = S.setup, n = S.selected.length;
+  if (st.game === "solo") return n > 1 ? t("v.solo") : "";
+  if (st.mode === "ffa") return n < 2 ? t("v.min2") : "";
+  const need = st.game === "guess" ? 2 : 1;
+  if (n < st.teamCount * need) return t("v.teamsMin", { n: st.teamCount * need });
+  const bad = teamCounts().findIndex(c => c < need);
+  if (bad !== -1) return t(st.game === "guess" ? "v.teamGuess" : "v.teamEmpty", { team: teamName(bad) });
+  return "";
+}
+function makeEntities() {
+  const st = S.setup;
+  if (st.mode === "teams") {
+    const ents = Array.from({ length: st.teamCount }, (_, i) => ({ id: "t" + i, label: teamName(i), color: TEAMS[i].color, members: [] }));
+    S.selected.forEach(n => ents[teamIndexOf(n)].members.push(n));
+    return ents;
+  }
+  return S.selected.map(n => ({ id: "p:" + n, label: n, members: [n] }));
+}
+function buildOrder(g) {
+  if (g.mode === "ffa") return shuffle(g.entities.map(e => ({ name: e.members[0], eid: e.id })));
+  const lists = g.entities.map(e => shuffle(e.members.slice()).map(n => ({ name: n, eid: e.id })));
+  const max = Math.max(...lists.map(l => l.length));
+  const out = [];
+  for (let i = 0; i < max; i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}
+function draw(g) {
+  if (!g.deck.length) g.deck = shuffle(poolActors().slice());
+  return g.deck.shift();
+}
+function entityOf(g, id) { return g.entities.find(e => e.id === id); }
+function baseGame(kind) {
+  const st = S.setup;
+  const entities = kind === "solo" ? [] : makeEntities();
+  const g = {
+    kind, mode: st.mode, entities, rounds: st.rounds, seconds: st.seconds, skipPenalty: st.skipPenalty,
+    deck: shuffle(poolActors().slice()), roundIdx: 0, turnIdx: 0, order: [],
+    scores: {}, personal: {}, log: [], current: null, phase: "ready",
+    hint: false, paused: false, left: 0, endAt: 0, lastTurn: null
+  };
+  entities.forEach(e => { g.scores[e.id] = 0; e.members.forEach(m => { g.personal[m] = 0; }); });
+  return g;
+}
+function startGame() {
+  if (validateSetup()) return;
+  const kind = S.setup.game;
+  if (kind === "chain") startChain();
+  else if (kind === "solo") startSolo();
+  else startGuess();
+}
+function ranked(g) {
+  const arr = g.entities.map(e => ({ e, pts: g.scores[e.id] })).sort((a, b) => b.pts - a.pts);
+  let rank = 0, prev = null;
+  arr.forEach((r, i) => { if (r.pts !== prev) { rank = i + 1; prev = r.pts; } r.rank = rank; });
+  return arr;
+}
+function pushHistory(entry) {
+  S.history.unshift(entry);
+  S.history = S.history.slice(0, MAX_HISTORY);
+  save(KEYS.history, S.history);
+}
+function finishGame() {
+  const g = S.game;
+  g.phase = "final";
+  if (g.kind === "solo") {
+    pushHistory({ id: Date.now(), date: Date.now(), mode: "ffa", kind: "solo", actors: g.results.length, seconds: g.seconds,
+      scores: [{ name: g.player, points: g.results.reduce((s, r) => s + r.count, 0) }] });
+  } else {
+    pushHistory({ id: Date.now(), date: Date.now(), mode: g.mode, kind: g.kind, rounds: g.rounds,
+      seconds: g.kind === "guess" ? g.seconds : undefined,
+      scores: ranked(g).map(r => ({ name: r.e.label, points: r.pts, members: g.mode === "teams" ? r.e.members.slice() : undefined })) });
+  }
+  window.scrollTo(0, 0);
+  render();
+}
+function quitGame() {
+  clearInterval(ticker); ticker = null; unlockScreen();
+  S.game = null;
+  go("home");
+}
+
+/* ------------------------------------------------------------------ */
+/* Gioco 1: «Indovina l’attore»                                        */
+/* ------------------------------------------------------------------ */
+function startGuess() {
+  const g = baseGame("guess");
+  g.order = buildOrder(g);
+  S.game = g;
+  go("game");
+}
+function beginTurn() {
+  const g = S.game;
+  initAudio(); lockScreen();
+  g.phase = "play"; g.log = []; g.hint = false; g.paused = false;
+  g.current = draw(g);
+  g.endAt = Date.now() + g.seconds * 1000;
+  clearInterval(ticker);
+  ticker = setInterval(tick, 100);
+  render();
+}
+function tick() {
+  const g = S.game;
+  if (!g || g.phase !== "play" || g.paused) return;
+  const left = Math.max(0, g.endAt - Date.now());
+  paintTimer(left);
+  if (left <= 0) { if (g.kind === "solo") soloEnd(); else endTurn(); }
+}
+function paintTimer(ms) {
+  const g = S.game;
+  const tt = document.getElementById("tText"), b = document.getElementById("tBar"), wrap = document.getElementById("playScreen");
+  if (tt) tt.textContent = String(Math.ceil(ms / 1000));
+  if (b) b.style.width = (ms / (g.seconds * 1000) * 100) + "%";
+  if (wrap) wrap.classList.toggle("urgent", ms <= 10000);
+}
+function turnPlayer(g) { return g.order[g.turnIdx]; }
+function guess() {
+  const g = S.game, p = turnPlayer(g);
+  g.log.push({ a: g.current, type: "g" });
+  g.scores[p.eid] += 1; g.personal[p.name] += 1;
+  g.current = draw(g);
+  render();
+}
+function skip() {
+  const g = S.game, p = turnPlayer(g);
+  g.log.push({ a: g.current, type: "s" });
+  if (g.skipPenalty) g.scores[p.eid] -= 1;
+  g.current = draw(g);
+  render();
+}
+function undo() {
+  const g = S.game, p = turnPlayer(g);
+  if (!g.log.length) return;
+  const e = g.log.pop();
+  g.deck.unshift(g.current);
+  g.current = e.a;
+  if (e.type === "g") { g.scores[p.eid] -= 1; g.personal[p.name] -= 1; }
+  else if (g.skipPenalty) g.scores[p.eid] += 1;
+  render();
+}
+function togglePause() {
+  const g = S.game;
+  if (g.paused) { g.endAt = Date.now() + g.left; g.paused = false; }
+  else { g.left = Math.max(0, g.endAt - Date.now()); g.paused = true; }
+  render();
+}
+function endTurn() {
+  const g = S.game, p = turnPlayer(g);
+  clearInterval(ticker); ticker = null; unlockScreen();
+  const guessed = g.log.filter(e => e.type === "g").map(e => e.a.name);
+  const skipped = g.log.filter(e => e.type === "s").map(e => e.a.name);
+  g.lastTurn = { name: p.name, eid: p.eid, guessed, skipped, points: guessed.length - (g.skipPenalty ? skipped.length : 0) };
+  g.phase = "turnend";
+  endSound();
+  render();
+}
+function nextAfterTurn() {
+  const g = S.game;
+  g.turnIdx++;
+  if (g.turnIdx >= g.order.length) {
+    g.roundIdx++;
+    if (g.roundIdx >= g.rounds) { finishGame(); return; }
+    g.order = buildOrder(g);
+    g.turnIdx = 0;
+  }
+  g.phase = "ready";
+  window.scrollTo(0, 0);
+  render();
+}
+
+/* ------------------------------------------------------------------ */
+/* Gioco 2: «Catena attore e film» (le risposte le giudica il gruppo)  */
+/* ------------------------------------------------------------------ */
+function startChain() {
+  const g = baseGame("chain");
+  g.phase = "turn";
+  startRound(g);
+  S.game = g;
+  go("game");
+}
+function startRound(g) {
+  const table = buildOrder(g).map(o => o.name);
+  const a = draw(g);
+  g.rd = {
+    table, alive: table.slice(), passers: [],
+    cur: table[Math.floor(Math.random() * table.length)],
+    expect: "film", subject: { text: a.name, actor: a }, said: [], typed: "", hint: false, result: null
+  };
+  g.phase = "turn";
+}
+function aliveEntities(g) {
+  return g.entities.filter(e => e.members.some(m => g.rd.alive.includes(m)));
+}
+function endRound(g, winner) {
+  if (winner) g.scores[winner.id] += 1;
+  g.rd.result = { winner: winner ? winner.label : null };
+  g.phase = "roundend";
+}
+function chainCheck(g) {
+  const rd = g.rd, ae = aliveEntities(g);
+  if (ae.length === 1) { endRound(g, ae[0]); return true; }
+  if (ae.length === 0 || rd.alive.every(n => rd.passers.includes(n))) { endRound(g, null); return true; }
+  return false;
+}
+function nextPlayer(g, from) {
+  const rd = g.rd, n = rd.table.length, i = rd.table.indexOf(from);
+  for (let k = 1; k <= n; k++) {
+    const name = rd.table[(i + k) % n];
+    if (rd.alive.includes(name) && !rd.passers.includes(name)) return name;
+  }
+  return from;
+}
+function chainCorrect() {
+  const g = S.game, rd = g.rd, cur = rd.cur, typed = rd.typed.trim().slice(0, 60);
+  if (typed) rd.said.push(typed);
+  if (rd.passers.length) {
+    rd.alive = rd.alive.filter(n => !rd.passers.includes(n));
+    rd.passers = [];
+    if (chainCheck(g)) { render(); return; }
+    const a = draw(g);
+    rd.expect = "film"; rd.subject = { text: a.name, actor: a }; rd.said = [];
+  } else {
+    rd.expect = rd.expect === "film" ? "attore" : "film";
+    rd.subject = { text: typed, actor: null };
+  }
+  rd.typed = ""; rd.hint = false;
+  rd.cur = nextPlayer(g, cur);
+  render();
+}
+function chainPass() {
+  const g = S.game, rd = g.rd, cur = rd.cur;
+  rd.passers.push(cur);
+  if (chainCheck(g)) { render(); return; }
+  rd.typed = "";
+  rd.cur = nextPlayer(g, cur);
+  render();
+}
+function chainWrong() {
+  const g = S.game, rd = g.rd, cur = rd.cur;
+  rd.alive = rd.alive.filter(n => n !== cur);
+  if (chainCheck(g)) { render(); return; }
+  rd.typed = "";
+  rd.cur = nextPlayer(g, cur);
+  render();
+}
+function nextRound() {
+  const g = S.game;
+  g.roundIdx++;
+  if (g.roundIdx >= g.rounds) { finishGame(); return; }
+  startRound(g);
+  window.scrollTo(0, 0);
+  render();
+}
+function chainPrompt(rd) {
+  const s = rd.subject;
+  if (rd.expect === "film") return s.text ? t("promptFilm", { s: s.text }) : t("promptFilmAny");
+  return s.text ? t("promptActor", { s: s.text }) : t("promptActorAny");
+}
+
+/* ------------------------------------------------------------------ */
+/* Gioco 3: «In solitario», un solo timer per tutta la partita         */
+/* ------------------------------------------------------------------ */
+function startSolo() {
+  const g = baseGame("solo");
+  g.player = S.selected[0] || t("you");
+  g.results = [];
+  g.idx = 0;
+  g.cur = null;
+  g.seconds = S.setup.soloSeconds;     // tempo totale della partita
+  g.remaining = g.seconds * 1000;      // si consuma solo mentre un attore è in gioco
+  g.over = false;
+  g.rounds = 0;
+  S.game = g;
+  go("game");
+}
+function soloBegin() {
+  initAudio(); lockScreen();
+  soloStartActor();
+}
+function soloStartActor() {
+  const g = S.game;
+  g.cur = { actor: draw(g), found: [], manual: [], feedback: null };
+  g.phase = "play";
+  g.paused = false;
+  g.endAt = Date.now() + g.remaining;   // il tempo riparte da dove si era fermato
+  clearInterval(ticker);
+  ticker = setInterval(tick, 100);
+  window.scrollTo(0, 0);
+  render();
+  setTimeout(() => { const i = document.getElementById("soloInput"); if (i) i.focus(); }, 0);
+}
+function soloSubmit() {
+  const g = S.game, c = g.cur, input = document.getElementById("soloInput");
+  if (!input) return;
+  const raw = input.value;
+  const m = matchFilm(c.actor, raw);
+  if (m.status === "empty") return;
+  if (m.status === "ok") {
+    const title = ft(c.actor.films[m.idx]);
+    if (c.found.includes(m.idx)) c.feedback = { kind: "bad", text: t("fb.already", { t: title }) };
+    else { c.found.push(m.idx); c.feedback = { kind: "good", text: t("fb.right", { t: title }) }; }
+    input.value = "";
+  } else if (m.status === "ambiguous") {
+    c.feedback = { kind: "bad", text: t("fb.ambiguous") };
+  } else {
+    c.feedback = { kind: "bad", text: t("fb.unknown"), pending: raw.trim().slice(0, 80) };
+  }
+  paintSolo();
+  input.focus();
+}
+function soloAcceptPending() {
+  const c = S.game.cur, p = c.feedback && c.feedback.pending;
+  if (!p) return;
+  if (!c.manual.some(x => norm(x) === norm(p))) c.manual.push(p);
+  c.feedback = { kind: "good", text: t("fb.counted", { t: p }) };
+  const input = document.getElementById("soloInput");
+  if (input) { input.value = ""; input.focus(); }
+  paintSolo();
+}
+function paintSolo() {
+  const g = S.game, c = g.cur;
+  const fb = document.getElementById("soloFeedback"), list = document.getElementById("soloList"), count = document.getElementById("soloCount");
+  if (!fb || !list || !count) return;
+  fb.className = "feedback" + (c.feedback ? " " + c.feedback.kind : "");
+  fb.replaceChildren();
+  if (c.feedback) {
+    fb.append(c.feedback.text);
+    if (c.feedback.pending) {
+      fb.append(t("fb.notInList", { n: c.actor.films.length }));
+      fb.append(h("button", { type: "button", class: "btn ghost", onclick: soloAcceptPending }, t("countAnyway")));
+    }
+  }
+  const items = c.found.map(i => ft(c.actor.films[i])).concat(c.manual);
+  list.replaceChildren(...items.map(x => h("li", null, h("span", { class: "ok", text: "✓" }), x)));
+  count.textContent = String(items.length);
+}
+function soloEnd() {
+  const g = S.game, c = g.cur;
+  clearInterval(ticker); ticker = null; unlockScreen();
+  g.remaining = Math.max(0, g.endAt - Date.now());   // il tempo si ferma qui
+  g.over = g.remaining <= 0;
+  g.results.push({
+    actor: c.actor.name,
+    found: c.found.map(i => ft(c.actor.films[i])).concat(c.manual),
+    missed: pickHints(c.actor.films.filter((_, i) => !c.found.includes(i))).map(f => ft(f)),
+    count: c.found.length + c.manual.length
+  });
+  g.phase = "actorend";
+  if (g.over) endSound();
+  render();
+}
+function soloNext() {
+  const g = S.game;
+  if (g.over) { finishGame(); return; }
+  g.idx++;
+  lockScreen();
+  soloStartActor();
+}
+
+/* ------------------------------------------------------------------ */
+/* Giocatori e impostazioni                                            */
+/* ------------------------------------------------------------------ */
+function addPlayer(raw) {
+  const name = cleanName(raw);
+  S.draftName = "";
+  if (!name) { render(); return; }
+  const existing = S.players.find(p => p.toLowerCase() === name.toLowerCase());
+  const final = existing || name;
+  if (!existing && S.players.length < MAX_PLAYERS) { S.players.push(final); save(KEYS.players, S.players); }
+  if (!S.selected.includes(final)) S.selected.push(final);
+  render();
+  setTimeout(() => { const i = document.getElementById("newName"); if (i) i.focus(); }, 0);
+}
+function togglePlayer(name) {
+  const i = S.selected.indexOf(name);
+  if (i === -1) S.selected.push(name); else S.selected.splice(i, 1);
+  render();
+}
+function removePlayer(name) {
+  S.players = S.players.filter(p => p !== name);
+  S.selected = S.selected.filter(p => p !== name);
+  delete S.teamOf[name];
+  save(KEYS.players, S.players);
+  render();
+}
+function setSetup(patch) {
+  Object.assign(S.setup, patch);
+  save(KEYS.settings, S.setup);
+  render();
+}
+function shuffleTeams() {
+  const order = shuffle(S.selected.slice());
+  S.teamOf = {};
+  order.forEach((n, i) => { S.teamOf[n] = i % S.setup.teamCount; });
+  render();
+}
+
+/* ------------------------------------------------------------------ */
+/* Schermate                                                           */
+/* ------------------------------------------------------------------ */
+function homeScreen() {
+  return h("main", { class: "screen home" },
+    h("div", { class: "topbar end" }, langSwitch()),
+    h("div", { class: "clapper", "aria-hidden": "true" }),
+    h("h1", { class: "wordmark", text: GAME_NAME }),
+    h("p", { class: "lead", text: t("tagline") }),
+    h("div", { class: "stack" },
+      btn(t("newGame"), "primary", () => go("setup")),
+      btn(t("history"), "ghost", () => go("history")),
+      btn(t("credits"), "ghost", () => go("credits"))),
+    h("p", { class: "muted small", text: t("localNote") }),
+    FROM_TMDB ? h("p", { class: "muted small", text: t("tmdbNote") }) : null);
+}
+
+function setupScreen() {
+  const st = S.setup, solo = st.game === "solo", err = validateSetup();
+
+  const nameInput = h("input", {
+    id: "newName", type: "text", maxlength: String(MAX_NAME), placeholder: t("namePlaceholder"),
+    autocomplete: "off", "aria-label": t("nameLabel"), value: S.draftName
+  });
+  nameInput.addEventListener("input", () => { S.draftName = nameInput.value; });
+  nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addPlayer(nameInput.value); } });
+
+  const playersSec = h("section", null,
+    h("h2", { text: t("secPlayers") }),
+    S.players.length
+      ? h("div", { class: "chips" }, S.players.map(n =>
+          h("span", { class: "chipwrap" },
+            h("button", { type: "button", class: "chip", "aria-pressed": String(S.selected.includes(n)), onclick: () => togglePlayer(n) }, n),
+            h("button", { type: "button", class: "chipx", "aria-label": t("removePlayer", { n }), onclick: () => removePlayer(n) }, "×"))))
+      : h("p", { class: "muted", text: t("noPlayers") }),
+    h("div", { class: "add" }, nameInput,
+      h("button", { type: "button", class: "btn gold", onclick: () => addPlayer(nameInput.value) }, t("add"))),
+    h("p", { class: "muted small", text: solo
+      ? (S.selected.length ? t("soloPlays", { n: S.selected[0] }) : t("soloNoName"))
+      : t("selectedCount", { n: S.selected.length }) }));
+
+  const modeCard = (key) =>
+    h("button", { type: "button", class: "mode", "aria-pressed": String(st.game === key), onclick: () => setSetup({ game: key }) },
+      h("strong", { text: t("kind." + key) }), h("span", { class: "muted", text: t("mode." + key) }));
+  const gameSec = h("section", null,
+    h("h2", { text: t("secGame") }),
+    h("div", { class: "modes" }, modeCard("guess"), modeCard("chain"), modeCard("solo")));
+
+  const teamsBlock = !solo && st.mode === "teams" ? h("div", { class: "stack" },
+    stepper(t("teamCount"), st.teamCount, 2, 4, 1, v => setSetup({ teamCount: v })),
+    S.selected.length
+      ? h("div", { class: "stack" },
+          S.selected.map(n => {
+            const ti = teamIndexOf(n);
+            return h("div", { class: "teamrow" },
+              h("span", { text: n }),
+              h("button", { type: "button", class: "teambtn", "aria-label": t("teamChange", { n, team: teamName(ti) }),
+                onclick: () => { S.teamOf[n] = (ti + 1) % st.teamCount; render(); } },
+                h("span", { class: "dot", bg: TEAMS[ti].color }), teamName(ti)));
+          }),
+          btn(t("shuffleTeams"), "ghost", shuffleTeams))
+      : h("p", { class: "muted", text: t("pickForTeams") }),
+    (() => {
+      const c = teamCounts().filter(x => x > 0);
+      return c.length > 1 && Math.min(...c) !== Math.max(...c) && st.game === "guess"
+        ? h("p", { class: "muted small", text: t("uneven") }) : null;
+    })()) : null;
+
+  const rulesSec = h("section", null,
+    h("h2", { text: t("secRules") }),
+    solo ? null : seg(t("format"), [["ffa", t("ffa")], ["teams", t("teams")]], st.mode, v => setSetup({ mode: v })),
+    teamsBlock,
+    solo ? null : stepper(t("rounds"), st.rounds, 1, 10, 1, v => setSetup({ rounds: v })),
+    solo ? stepper(t("totalTime"), st.soloSeconds, 30, 300, 15, v => setSetup({ soloSeconds: v }), v => t("sec", { n: v }))
+      : st.game !== "chain" ? stepper(t("turnSeconds"), st.seconds, 30, 120, 15, v => setSetup({ seconds: v }), v => t("sec", { n: v })) : null,
+    st.game === "guess" ? h("div", { class: "row" },
+      h("span", { class: "rowlabel", text: t("skipPenalty") }),
+      h("button", { type: "button", class: "switch", role: "switch", "aria-checked": String(st.skipPenalty),
+        onclick: () => setSetup({ skipPenalty: !st.skipPenalty }) }, st.skipPenalty ? t("yes") : t("no"))) : null,
+    h("div", { class: "stack" },
+      h("span", { class: "rowlabel", text: t("pool") }),
+      seg(t("pool"), [["all", t("poolAll")], ["int", t("poolInt")], ["it", t("poolIt")]], st.pool, v => setSetup({ pool: v })),
+      h("p", { class: "muted small", text: t("poolCount", { n: poolActors().length }) })));
+
+  return h("main", { class: "screen" },
+    h("div", { class: "topbar" }, h("h1", { class: "title", text: t("newGame") }), langSwitch()),
+    gameSec, playersSec, rulesSec,
+    h("div", { class: "stack" },
+      err ? h("p", { role: "status", class: "muted", text: err }) : null,
+      btn(t("start"), "primary", startGame, { disabled: !!err }),
+      btn(t("back"), "link", () => go("home"))));
+}
+
+function board(g) {
+  return h("ol", { class: "board" }, ranked(g).map(r =>
+    h("li", { class: "brow" },
+      h("span", { class: "rank", text: String(r.rank) }),
+      h("span", { class: "bname" },
+        r.e.color ? h("span", { class: "dot", bg: r.e.color }) : null, r.e.label,
+        g.mode === "teams" ? h("small", { text: r.e.members.join(", ") }) : null),
+      h("span", { class: "pts", text: String(r.pts) }))));
+}
+function quitButton() {
+  return S.confirmQuit
+    ? btn(t("quitSure"), "ghost", quitGame)
+    : btn(t("quit"), "link", () => { S.confirmQuit = true; render(); });
+}
+
+/* --- Indovina l’attore --- */
+function readyScreen() {
+  const g = S.game, p = turnPlayer(g), e = entityOf(g, p.eid);
+  const who = g.mode === "teams" ? t("readyTeams", { name: p.name, team: e.label }) : t("readyFfa", { name: p.name });
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: t("roundTurn", { r: g.roundIdx + 1, n: g.rounds, t: g.turnIdx + 1, m: g.order.length }) }),
+    h("div", { class: "stack" },
+      h("p", { class: "muted", text: t("upNext") }),
+      h("p", { class: "who", text: p.name }),
+      g.mode === "teams" ? h("p", { class: "tag" }, h("span", { class: "dot", bg: e.color }), e.label) : null),
+    h("p", { text: who }),
+    btn(t("go", { n: g.seconds }), "primary big", beginTurn),
+    h("section", null, h("h2", { text: t("score") }), board(g)),
+    quitButton());
+}
+function playScreen() {
+  const g = S.game, p = turnPlayer(g), a = g.current;
+  const e = entityOf(g, p.eid);
+  const guessedNow = g.log.filter(x => x.type === "g").length;
+
+  if (g.paused) {
+    return h("main", { class: "screen play", id: "playScreen" },
+      h("div", { class: "stack" }, h("p", { class: "who", text: t("paused") }),
+        h("p", { class: "muted", text: t("pausedLeft", { n: Math.ceil(g.left / 1000) }) })),
+      btn(t("resume"), "primary big", togglePause));
+  }
+
+  return h("main", { class: "screen play", id: "playScreen" },
+    h("div", { class: "stack" },
+      h("div", { class: "playtop" },
+        h("span", { class: "tag" }, e.color ? h("span", { class: "dot", bg: e.color }) : null, t("isGuessing", { name: p.name })),
+        h("span", { class: "bigtime", id: "tText", role: "timer", text: String(g.seconds) })),
+      h("div", { class: "timerbar", "aria-hidden": "true" }, h("i", { id: "tBar" }))),
+    h("div", { class: "actorcard" },
+      h("p", { class: "actor", text: a.name }),
+      g.hint
+        ? h("div", { class: "hint" }, t("hintsTitle"), h("ul", null, pickHints(a.films).map(f => h("li", { text: ft(f) }))))
+        : h("button", { type: "button", class: "btn link", onclick: () => { g.hint = true; render(); } }, t("showHints"))),
+    h("p", { class: "muted", text: t("guessedCount", { n: guessedNow }) }),
+    h("div", { class: "actions" },
+      h("button", { type: "button", class: "btn ghost big one", onclick: skip }, t("skip")),
+      h("button", { type: "button", class: "btn primary big grow", onclick: guess }, t("gotIt"))),
+    h("div", { class: "mini" },
+      h("button", { type: "button", class: "btn ghost", disabled: !g.log.length, onclick: undo }, t("undo")),
+      h("button", { type: "button", class: "btn ghost", onclick: togglePause }, t("pause"))));
+}
+function turnEndScreen() {
+  const g = S.game, tl = g.lastTurn;
+  const lastOfRound = g.turnIdx === g.order.length - 1;
+  const lastRound = g.roundIdx === g.rounds - 1;
+  const label = lastOfRound && lastRound ? t("seeResults") : lastOfRound ? t("nextRound") : t("nextTurn");
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: lastOfRound ? t("endRound", { n: g.roundIdx + 1 }) : t("endTurn") }),
+    h("div", { class: "stack" },
+      h("h1", { class: "who", text: t("timeUp") }),
+      h("p", { class: "muted", text: t("scored", { name: tl.name }) }),
+      h("p", { class: "big-num", text: (tl.points >= 0 ? "+" : "") + tl.points })),
+    h("section", null,
+      h("h2", { text: t("turnActors") }),
+      tl.guessed.length || tl.skipped.length
+        ? h("ul", { class: "pill-list" },
+            tl.guessed.map(n => h("li", null, h("span", { class: "ok", text: t("wasGuessed") }), n)),
+            tl.skipped.map(n => h("li", null, h("span", { class: "no", text: t("wasSkipped") }), n)))
+        : h("p", { class: "muted", text: t("noActorsTurn") })),
+    h("section", null, h("h2", { text: t("score") }), board(g)),
+    btn(label, "primary", nextAfterTurn));
+}
+
+/* --- Catena attore e film --- */
+function chainTurnScreen() {
+  const g = S.game, rd = g.rd, cur = rd.cur;
+  const e = g.entities.find(x => x.members.includes(cur));
+  const input = h("input", {
+    id: "chainTyped", type: "text", class: "field", maxlength: "60", autocomplete: "off", value: rd.typed,
+    "aria-label": t(rd.expect === "film" ? "typedFilmLabel" : "typedActorLabel"),
+    placeholder: t(rd.expect === "film" ? "typedFilm" : "typedActor")
+  });
+  input.addEventListener("input", () => { rd.typed = input.value; });
+  const status = h("div", { class: "pstatus", role: "list", "aria-label": t("playersLabel") }, rd.table.map(n => {
+    const out = !rd.alive.includes(n), passed = rd.passers.includes(n);
+    const cls = "pst" + (n === cur ? " cur" : "") + (out ? " out" : "") + (passed ? " pass" : "");
+    const ent = g.entities.find(x => x.members.includes(n));
+    return h("span", { class: cls, role: "listitem",
+      "aria-label": n + (out ? t("stOut") : passed ? t("stPassed") : n === cur ? t("stCurrent") : "") },
+      g.mode === "teams" && ent ? h("span", { class: "dot", bg: ent.color }) : null, n + (passed && !out ? " " + t("passedTag") : ""));
+  }));
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: t("rounds") + " " + (g.roundIdx + 1) + "/" + g.rounds }),
+    status,
+    h("div", { class: "stack" },
+      h("p", { class: "muted", text: t("upNext") }),
+      h("p", { class: "who", text: cur }),
+      g.mode === "teams" && e ? h("p", { class: "tag" }, h("span", { class: "dot", bg: e.color }), e.label) : null),
+    h("p", { class: "prompt", text: chainPrompt(rd) }),
+    rd.subject.actor
+      ? (rd.hint
+          ? h("div", { class: "hint" }, t("groupHints"), h("ul", null, pickHints(rd.subject.actor.films).map(f => h("li", { text: ft(f) }))))
+          : h("button", { type: "button", class: "btn link", onclick: () => { rd.hint = true; render(); } }, t("showFilmsOf", { n: rd.subject.actor.name })))
+      : null,
+    rd.said.length ? h("p", { class: "lastsaid", text: t("alreadySaid", { list: rd.said.join(", ") }) }) : null,
+    h("section", null, input, h("p", { class: "muted small", text: t("chainNote") })),
+    h("div", { class: "stack" },
+      btn(t("correct"), "primary big", chainCorrect),
+      h("div", { class: "actions" },
+        h("button", { type: "button", class: "btn ghost one", onclick: chainPass }, t("pass")),
+        h("button", { type: "button", class: "btn ghost one", onclick: chainWrong }, t("wrong")))),
+    quitButton());
+}
+function chainRoundEndScreen() {
+  const g = S.game, rd = g.rd, last = g.roundIdx === g.rounds - 1;
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: t("endRound", { n: g.roundIdx + 1 }) }),
+    h("div", { class: "stack" },
+      h("h1", { class: "who", text: rd.result.winner ? t("roundWinner", { n: rd.result.winner }) : t("noPoints") }),
+      rd.result.winner ? null : h("p", { class: "muted", text: t("noneAnswered") })),
+    h("section", null, h("h2", { text: t("score") }), board(g)),
+    btn(last ? t("seeResults") : t("nextRound"), "primary", nextRound));
+}
+
+/* --- Solitario --- */
+function soloReadyScreen() {
+  const g = S.game;
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: t("soloTag") }),
+    h("div", { class: "stack" },
+      h("p", { class: "muted", text: t("upNext") }),
+      h("p", { class: "who", text: g.player }),
+      h("p", { text: t("soloIntro", { n: g.seconds }) }),
+      h("p", { text: t("soloIntro2") })),
+    btn(t("go", { n: g.seconds }), "primary big", soloBegin),
+    quitButton());
+}
+function soloPlayScreen() {
+  const g = S.game, c = g.cur;
+  const input = h("input", {
+    id: "soloInput", type: "text", class: "field", autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+    enterkeyhint: "send", placeholder: t("moviePlaceholder"), "aria-label": t("movieLabel")
+  });
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); soloSubmit(); } });
+  const screen = h("main", { class: "screen play", id: "playScreen" },
+    h("div", { class: "stack" },
+      h("div", { class: "playtop" },
+        h("span", { class: "tag", text: t("actorN", { n: g.idx + 1 }) }),
+        h("span", { class: "bigtime", id: "tText", role: "timer", text: String(Math.ceil(g.remaining / 1000)) })),
+      h("div", { class: "timerbar", "aria-hidden": "true" }, h("i", { id: "tBar" }))),
+    h("p", { class: "actor", text: c.actor.name }),
+    h("div", { class: "stack" },
+      h("div", { class: "add" }, input,
+        h("button", { type: "button", class: "btn primary", onclick: soloSubmit }, t("send"))),
+      h("div", { id: "soloFeedback", class: "feedback", "aria-live": "polite" })),
+    h("section", null,
+      h("p", { class: "muted" }, t("moviesFound"), h("strong", { id: "soloCount", text: "0" })),
+      h("ul", { id: "soloList", class: "found" })),
+    h("div", { class: "mini" }, h("button", { type: "button", class: "btn ghost", onclick: soloEnd }, t("moveOn"))));
+  setTimeout(paintSolo, 0);
+  return screen;
+}
+function soloActorEndScreen() {
+  const g = S.game, r = g.results[g.results.length - 1];
+  const last = g.over;
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: last ? t("clockOver") : t("clockPaused", { n: Math.ceil(g.remaining / 1000) }) }),
+    h("div", { class: "stack" },
+      h("h1", { class: "who", text: r.actor }),
+      h("p", { class: "muted", text: t("moviesFoundLabel") }),
+      h("p", { class: "big-num", text: String(r.count) })),
+    h("section", null, h("h2", { text: t("youWrote") }),
+      r.found.length ? h("ul", { class: "pill-list" }, r.found.map(x => h("li", null, h("span", { class: "ok", text: "✓" }), x)))
+        : h("p", { class: "muted", text: t("noMovies") })),
+    r.missed.length ? h("section", null, h("h2", { text: t("youMissed") }),
+      h("ul", { class: "pill-list" }, r.missed.map(x => h("li", { class: "no", text: x })))) : null,
+    btn(last ? t("seeResult") : t("nextActor"), "primary", soloNext));
+}
+function soloFinalScreen() {
+  const g = S.game, total = g.results.reduce((s, r) => s + r.count, 0);
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: t("soloOver", { n: g.player }) }),
+    h("div", { class: "stack" }, h("h1", { class: "who", text: tn("movies", total) })),
+    h("section", null, h("h2", { text: t("byActor") }),
+      h("ol", { class: "board" }, g.results.map(r =>
+        h("li", { class: "brow" }, h("span", { class: "bname", text: r.actor }), h("span", { class: "pts", text: String(r.count) }))))),
+    h("div", { class: "stack" },
+      btn(t("playAgain"), "primary", startGame),
+      btn(t("toHome"), "ghost", () => { S.game = null; go("home"); })));
+}
+
+/* --- Finale comune --- */
+function finalScreen() {
+  const g = S.game;
+  if (g.kind === "solo") return soloFinalScreen();
+  const r = ranked(g);
+  const winners = r.filter(x => x.rank === 1).map(x => x.e.label);
+  const title = winners.length === 1 ? t("winsGame", { n: winners[0] }) : t("tieGame", { n: winners.join(t("and")) });
+  const personal = Object.entries(g.personal).sort((a, b) => b[1] - a[1]);
+  return h("main", { class: "screen" },
+    h("p", { class: "tag", text: t("gameOver") }),
+    h("h1", { class: "who", text: title }),
+    h("section", null, h("h2", { text: t("standings") }), board(g)),
+    g.kind === "guess" && g.mode === "teams"
+      ? h("section", null, h("h2", { text: t("perPlayer") }),
+          h("ul", { class: "pill-list" }, personal.map(([n, v]) => h("li", null, h("strong", { text: String(v) }), n))))
+      : null,
+    h("div", { class: "stack" },
+      btn(t("rematch"), "primary", startGame),
+      btn(t("toHome"), "ghost", () => { S.game = null; go("home"); })));
+}
+
+function gameScreen() {
+  const g = S.game;
+  if (!g) { S.screen = "home"; return homeScreen(); }
+  if (g.phase === "final") return finalScreen();
+  if (g.kind === "chain") return g.phase === "roundend" ? chainRoundEndScreen() : chainTurnScreen();
+  if (g.kind === "solo") {
+    if (g.phase === "play") return soloPlayScreen();
+    if (g.phase === "actorend") return soloActorEndScreen();
+    return soloReadyScreen();
+  }
+  if (g.phase === "play") return playScreen();
+  if (g.phase === "turnend") return turnEndScreen();
+  return readyScreen();
+}
+
+function historyScreen() {
+  const locale = LANG === "it" ? "it-IT" : "en-GB";
+  const fmt = ts => new Date(ts).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+  return h("main", { class: "screen" },
+    h("div", { class: "topbar" }, h("h1", { class: "title", text: t("historyTitle") }), langSwitch()),
+    S.history.length
+      ? h("div", null, S.history.map(g => {
+          const solo = g.kind === "solo";
+          const top = Math.max(...g.scores.map(s => s.points));
+          const winners = g.scores.filter(s => s.points === top).map(s => s.name);
+          const heading = solo ? t("soloLine", { n: g.scores[0].name, p: tn("movies", g.scores[0].points) })
+            : t(winners.length > 1 ? "tieOf" : "winnerOf", { n: winners.join(", ") });
+          const bits = [fmt(g.date), t("kind." + (["guess", "chain", "solo"].includes(g.kind) ? g.kind : "guess"))];
+          if (!solo) bits.push(t(g.mode === "teams" ? "teams" : "ffa"));
+          if (solo) { if (g.actors) bits.push(tn("actors", g.actors)); }
+          else if (g.rounds) bits.push(tn("roundsN", g.rounds));
+          if (g.seconds) bits.push(t("sec", { n: g.seconds }));
+          return h("article", { class: "game" },
+            h("h3", { text: heading }),
+            h("p", { class: "muted small", text: bits.join(" · ") }),
+            solo ? null : h("p", { text: g.scores.map(s => s.name + " " + s.points).join(" · ") }));
+        }))
+      : h("p", { class: "muted", text: t("historyEmpty") }),
+    h("div", { class: "stack" },
+      S.history.length
+        ? (S.confirmClear
+            ? btn(t("clearSure"), "ghost", () => { S.history = []; save(KEYS.history, S.history); S.confirmClear = false; render(); })
+            : btn(t("clearHistory"), "ghost", () => { S.confirmClear = true; render(); }))
+        : null,
+      btn(t("back"), "link", () => go("home"))));
+}
+
+function creditsScreen() {
+  let when = "";
+  if (FROM_TMDB && EXT && typeof EXT.generated === "string") {
+    const d = new Date(EXT.generated);
+    if (!isNaN(d)) when = d.toLocaleDateString(LANG === "it" ? "it-IT" : "en-GB", { dateStyle: "medium" });
+  }
+  const dataLine = FROM_TMDB ? t("cr.dataTmdb", { n: EXT_ACTORS.length, d: when || "—" }) : t("cr.dataBuiltin", { n: BUILTIN_ACTORS.length });
+  return h("main", { class: "screen" },
+    h("div", { class: "topbar" }, h("h1", { class: "title", text: t("cr.title") }), langSwitch()),
+    h("section", null,
+      h("p", { class: "wordmark small", text: GAME_NAME }),
+      h("p", { class: "muted", text: t("cr.version", { v: VERSION }) })),
+    h("section", null, h("h2", { text: t("cr.madeBy") }),
+      h("p", null, extLink("@mauriziocoro", AUTHOR_URL)),
+      h("p", null, extLink(t("cr.source"), REPO_URL))),
+    h("section", null, h("h2", { text: t("cr.data") }),
+      h("p", { text: dataLine }),
+      h("p", { text: t("cr.tmdb") }),
+      h("p", null, extLink(t("cr.tmdbLink"), TMDB_URL))),
+    h("section", null, h("h2", { text: t("cr.fonts") }), h("p", { text: t("cr.fontsText") })),
+    h("section", null, h("h2", { text: t("cr.privacy") }), h("p", { text: t("cr.privacyText") })),
+    h("section", null, h("h2", { text: t("cr.ai") }), h("p", { text: t("cr.aiText") })),
+    btn(t("back"), "link", () => go("home")));
+}
+
+const SCREENS = { home: homeScreen, setup: setupScreen, game: gameScreen, history: historyScreen, credits: creditsScreen };
+
+function render() {
+  document.documentElement.lang = LANG;
+  document.title = GAME_NAME + " – " + t("protoTitle");
+  const app = document.getElementById("app");
+  app.replaceChildren(SCREENS[S.screen]());
+  if (S.screen === "game" && S.game && S.game.phase === "play" && !S.game.paused) tick();
+}
+
+render();
+})();
+</script>
+</body>
+</html>
