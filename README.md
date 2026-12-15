@@ -11,6 +11,10 @@ Party game su attori e film da giocare con gli amici, passandosi un solo telefon
   dicono i film in cui recita. A tempo; a fine manche ha giocato una volta ciascuno.
 - **Catena attore e film** – si estrae un attore, poi si alternano film e attori collegati. Chi passa o sbaglia
   rischia l'eliminazione; vince la manche l'ultimo rimasto. Le risposte le giudica il gruppo.
+- **Indovina il film (bambini)** – si leggono ad alta voce i personaggi di un film, anche d'animazione, uno alla volta:
+  meno personaggi servono, più punti si fanno (5 dopo il primo, 1 dopo il quinto). 90 secondi a turno.
+- **Tutti i film dell'attore** – si estrae un attore e si dicono a turno i suoi film. Chi passa è eliminato se il giocatore
+  dopo risponde; l'ultimo rimasto vince il punto di quell'attore.
 - **In solitario** – scrivi più film possibile dell'attore estratto. L'app controlla i titoli (italiani o originali)
   e c'è un solo timer per tutta la partita, che si ferma quando passi all'attore successivo.
 
@@ -69,8 +73,10 @@ sulla conservazione dei dati e sull'uso commerciale. L'uso gratuito è consentit
 ```
 ciak/
 ├── index.html            il gioco (HTML, CSS e JavaScript in un solo file)
+├── privacy.html          informativa sulla privacy (serve anche per Google Play)
 ├── scripts/
 │   └── build-data.mjs    genera actors-data.js da TMDB
+├── LICENSE               licenza MIT
 ├── package.json
 ├── .gitignore
 └── README.md
@@ -78,10 +84,14 @@ ciak/
 
 ## Da fare
 
-- Impacchettarlo per Android (idea: Capacitor).
+- Pubblicare l'app Android (progetto `ciak-android`, WebView nativa con il gioco incluso).
 - Serie TV e foto degli attori.
 - Altre lingue.
 - Scegliere il nome definitivo.
+
+## Licenza
+
+MIT: vedi il file `LICENSE`.
 
 ## Crediti
 

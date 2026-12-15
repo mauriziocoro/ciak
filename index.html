@@ -154,6 +154,9 @@ section{display:flex;flex-direction:column;gap:12px}
 .found{display:flex;flex-direction:column;gap:4px;text-align:left}
 .found li{display:flex;gap:10px;align-items:baseline}
 
+/* Indovina il film (bambini) */
+.chars{display:flex;flex-direction:column;gap:8px;font:800 clamp(1.8rem,9vw,2.8rem)/1.1 var(--font-display);text-align:center;overflow-wrap:anywhere}
+
 /* Lingua e barra superiore */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .topbar.end{justify-content:flex-end}
@@ -309,10 +312,62 @@ const TEAMS = [
   { key: "green",  color: "#1FA971" },
   { key: "yellow", color: "#F5B301" }
 ];
-const VERSION = "0.5.1";
+const VERSION = "0.7.0";
+
+/* Film per la modalità «Indovina il film» (bambini, anche d'animazione).
+   Ogni voce: ["Titolo italiano|Titolo inglese", personaggi in italiano (5), personaggi in inglese (5) oppure null se uguali].
+   I personaggi sono in ordine dal meno al più rivelatore: meno ne servono, più punti si fanno (5 dopo il primo, 1 dopo il quinto). */
+const KIDS = [
+  ["Il re leone|The Lion King", ["Zazu","Rafiki","Scar","Nala","Simba"], null],
+  ["Toy Story – Il mondo dei giocattoli|Toy Story", ["Sid","Hamm","Rex","Buzz Lightyear","Woody"], null],
+  ["Frozen – Il regno di ghiaccio|Frozen", ["Sven","Kristoff","Olaf","Anna","Elsa"], null],
+  ["Alla ricerca di Nemo|Finding Nemo", ["Bruce","Crush","Dory","Marlin","Nemo"], null],
+  ["Cars – Motori ruggenti|Cars", ["Doc Hudson","Sally","Cricchetto","Luigi","Saetta McQueen"], ["Doc Hudson","Sally","Mater","Luigi","Lightning McQueen"]],
+  ["Monsters & Co.|Monsters, Inc.", ["Roz","Randall","Boo","Mike Wazowski","Sulley"], null],
+  ["Shrek", ["Pinocchio","Lord Farquaad","Ciuchino","Fiona","Shrek"], ["Pinocchio","Lord Farquaad","Donkey","Fiona","Shrek"]],
+  ["Aladdin", ["Rajah","Iago","Jafar","Jasmine","Genio"], ["Rajah","Iago","Jafar","Jasmine","Genie"]],
+  ["La bella e la bestia|Beauty and the Beast", ["Chicco","Lumière","Gaston","Bestia","Belle"], ["Chip","Lumière","Gaston","Beast","Belle"]],
+  ["La sirenetta|The Little Mermaid", ["Flounder","Re Tritone","Ursula","Sebastian","Ariel"], ["Flounder","King Triton","Ursula","Sebastian","Ariel"]],
+  ["Cenerentola|Cinderella", ["Lucifero","Gus","Lady Tremaine","Fata Madrina","Cenerentola"], ["Lucifer","Gus","Lady Tremaine","Fairy Godmother","Cinderella"]],
+  ["Biancaneve e i sette nani|Snow White and the Seven Dwarfs", ["Mammolo","Pisolo","Cucciolo","Brontolo","Biancaneve"], ["Bashful","Sleepy","Dopey","Grumpy","Snow White"]],
+  ["Pinocchio", ["Figaro","Mangiafuoco","Grillo Parlante","Geppetto","Pinocchio"], ["Figaro","Stromboli","Jiminy Cricket","Geppetto","Pinocchio"]],
+  ["Il libro della giungla|The Jungle Book", ["Kaa","Shere Khan","Bagheera","Baloo","Mowgli"], null],
+  ["Peter Pan", ["Spugna","Campanellino","Wendy","Capitan Uncino","Peter Pan"], ["Smee","Tinker Bell","Wendy","Captain Hook","Peter Pan"]],
+  ["Ratatouille", ["Emile","Skinner","Colette","Linguini","Remy"], null],
+  ["Up", ["Kevin","Charles Muntz","Dug","Russell","Carl"], null],
+  ["Inside Out", ["Bing Bong","Paura","Disgusto","Tristezza","Gioia"], ["Bing Bong","Fear","Disgust","Sadness","Joy"]],
+  ["Coco", ["Dante","Imelda","Ernesto de la Cruz","Héctor","Miguel"], null],
+  ["Oceania|Moana", ["Pua","Heihei","Tamatoa","Maui","Vaiana"], ["Pua","Heihei","Tamatoa","Maui","Moana"]],
+  ["Encanto", ["Dolores","Camilo","Isabela","Bruno","Mirabel"], null],
+  ["Zootropolis|Zootopia", ["Clawhauser","Flash","Mr. Big","Nick Wilde","Judy Hopps"], null],
+  ["Kung Fu Panda", ["Tai Lung","Oogway","Shifu","Tigre","Po"], ["Tai Lung","Oogway","Shifu","Tigress","Po"]],
+  ["Madagascar", ["Skipper","Re Julien","Gloria","Melman","Alex"], ["Skipper","King Julien","Gloria","Melman","Alex"]],
+  ["Cattivissimo me|Despicable Me", ["Dottor Nefario","Vector","Agnes","Margo","Gru"], ["Dr. Nefario","Vector","Agnes","Margo","Gru"]],
+  ["Minions", ["Herb Overkill","Scarlet Overkill","Bob","Stuart","Kevin"], null],
+  ["Harry Potter e la pietra filosofale|Harry Potter and the Philosopher’s Stone", ["Draco Malfoy","Hagrid","Hermione Granger","Ron Weasley","Harry Potter"], null],
+  ["Alice nel Paese delle Meraviglie|Alice in Wonderland", ["Brucaliffo","Regina di Cuori","Cappellaio Matto","Stregatto","Alice"], ["Caterpillar","Queen of Hearts","Mad Hatter","Cheshire Cat","Alice"]],
+  ["Mulan", ["Shan Yu","Cri-Kee","Shang","Mushu","Mulan"], null],
+  ["Pocahontas", ["Ratcliffe","Flit","Meeko","John Smith","Pocahontas"], null],
+  ["Hercules", ["Ade","Pegaso","Filottete","Megara","Ercole"], ["Hades","Pegasus","Phil","Meg","Hercules"]],
+  ["Tarzan", ["Clayton","Kerchak","Tantor","Jane","Tarzan"], null],
+  ["Lilo & Stitch", ["Pleakley","Jumba","Nani","Lilo","Stitch"], null],
+  ["Rapunzel – L’intreccio della torre|Tangled", ["Maximus","Pascal","Madre Gothel","Flynn Rider","Rapunzel"], ["Maximus","Pascal","Mother Gothel","Flynn Rider","Rapunzel"]],
+  ["Big Hero 6", ["Fred","Honey Lemon","GoGo","Baymax","Hiro"], null],
+  ["Spider-Man: Un nuovo universo|Spider-Man: Into the Spider-Verse", ["Kingpin","Peni Parker","Spider-Ham","Gwen Stacy","Miles Morales"], null],
+  ["Super Mario Bros. – Il film|The Super Mario Bros. Movie", ["Donkey Kong","Toad","Bowser","Peach","Mario"], null],
+  ["Dragon Trainer|How to Train Your Dragon", ["Stoick","Gobber","Astrid","Sdentato","Hiccup"], ["Stoick","Gobber","Astrid","Toothless","Hiccup"]],
+  ["Luca", ["Ercole Visconti","Massimo","Giulia","Alberto","Luca"], null],
+  ["La città incantata|Spirited Away", ["Kamaji","Zeniba","Yubaba","Senza Volto","Chihiro"], ["Kamaji","Zeniba","Yubaba","No-Face","Chihiro"]],
+  ["La bella addormentata nel bosco|Sleeping Beauty", ["Serenella","Fauna","Flora","Malefica","Aurora"], ["Merryweather","Fauna","Flora","Maleficent","Aurora"]],
+  ["Robin Hood", ["Frate Tuck","Lady Marian","Principe Giovanni","Little John","Robin Hood"], ["Friar Tuck","Maid Marian","Prince John","Little John","Robin Hood"]]
+];
+function kidsTitle(m) { const a = m[0].split("|"); return LANG === "en" ? (a[1] || a[0]) : a[0]; }
+function kidsChars(m) { return LANG === "en" && m[2] ? m[2] : m[1]; }
+
 const REPO_URL = "https://github.com/mauriziocoro/ciak";
 const AUTHOR_URL = "https://github.com/mauriziocoro";
 const TMDB_URL = "https://www.themoviedb.org";
+const PRIVACY_URL = "https://mauriziocoro.github.io/ciak/privacy.html";
 
 /* ------------------------------------------------------------------ */
 /* Traduzioni / Translations. Per aggiungere una lingua: copiare il    */
@@ -388,13 +443,26 @@ const STR = {
     historyTitle: "Storico", historyEmpty: "Qui compariranno le partite concluse.",
     winnerOf: "Vince {n}", tieOf: "Pareggio: {n}", soloLine: "{n}: {p}",
     clearHistory: "Cancella lo storico", clearSure: "Sicuro? Tocca ancora per cancellare tutto",
+    "kind.kids": "Indovina il film (bambini)", "kind.films": "Tutti i film dell’attore",
+    "mode.kids": "Dai personaggi al film: meno personaggi servono, più punti fai. Anche film d’animazione.",
+    "mode.films": "Si parte da un attore e si dicono i suoi film a turno. Chi passa rischia l’eliminazione: l’ultimo rimasto vince il punto.",
+    kidsReadyFfa: "{name} non guarda lo schermo. Tutti gli altri vedono il film e leggono ad alta voce i personaggi, uno alla volta: meno personaggi servono, più punti si fanno.",
+    kidsReadyTeams: "{name} non guarda lo schermo. I compagni di squadra ({team}) vedono il film e leggono ad alta voce i personaggi, uno alla volta: meno personaggi servono, più punti si fanno.",
+    kidsMovie: "Film: {t}", kidsChars: "Personaggi: {a} di {b}", kidsMore: "Mostra un altro personaggio",
+    kidsGot: "Indovinato +{n}", kidsSkip: "Salta il film", kidsNow: "Se lo indovina ora: {p}",
+    "kpts.one": "+{n} punto", "kpts.other": "+{n} punti", movieLine: "{t} (+{n})",
+    turnMovies: "Film del turno", noMoviesTurn: "Nessun film in questo turno.", perPlayerKids: "Punti dei singoli", kidsPool: "{n} film nel mazzo",
+    chainNoteFilms: "Il gruppo decide se la risposta è giusta e se il film non è già stato detto. I film che scrivi qui compaiono tra i «già detti».",
+    alreadySaidFilms: "Film già detti: {list}",
+    roundWinnerFilms: "{n} vince il punto di {a}", noneAnsweredFilms: "Nessuno ricorda altri film: nessun punto per {a}.",
+    perActor: "Punti per attore", noWinner: "nessuno",
     "cr.title": "Crediti", "cr.version": "Versione {v} (prototipo)",
     "cr.madeBy": "Creato da", "cr.source": "Codice sorgente su GitHub",
     "cr.data": "Dati", "cr.dataBuiltin": "Elenco incorporato di {n} attori, compilato a mano.",
     "cr.dataTmdb": "{n} attori e relativi film da TMDB (dati generati il {d}).",
     "cr.tmdb": "Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB.", "cr.tmdbLink": "Vai a TMDB",
     "cr.fonts": "Caratteri", "cr.fontsText": "Bricolage Grotesque e Figtree, da Google Fonts (licenza SIL Open Font License).",
-    "cr.privacy": "Privacy", "cr.privacyText": "I nomi dei giocatori, le impostazioni e lo storico restano sul tuo dispositivo: l’app non invia dati a nessuno.",
+    "cr.privacy": "Privacy", "cr.privacyText": "I nomi dei giocatori, le impostazioni e lo storico restano sul tuo dispositivo: l’app non invia dati a nessuno.", "cr.privacyLink": "Informativa sulla privacy",
     "cr.ai": "Sviluppo", "cr.aiText": "Sviluppato con l’aiuto di Claude, l’assistente di Anthropic."
   },
   en: {
@@ -464,13 +532,26 @@ const STR = {
     historyTitle: "History", historyEmpty: "Finished games will show up here.",
     winnerOf: "Winner: {n}", tieOf: "Tie: {n}", soloLine: "{n}: {p}",
     clearHistory: "Clear history", clearSure: "Sure? Tap again to clear everything",
+    "kind.kids": "Guess the movie (kids)", "kind.films": "All the actor’s movies",
+    "mode.kids": "From characters to the movie: the fewer characters you need, the more points you score. Animation included.",
+    "mode.films": "Start from an actor and take turns naming their movies. Passing is risky: the last one standing wins the point.",
+    kidsReadyFfa: "{name} looks away. Everyone else sees the movie and reads the characters out loud, one at a time: the fewer characters you need, the more points you score.",
+    kidsReadyTeams: "{name} looks away. Teammates ({team}) see the movie and read the characters out loud, one at a time: the fewer characters you need, the more points you score.",
+    kidsMovie: "Movie: {t}", kidsChars: "Characters: {a} of {b}", kidsMore: "Show another character",
+    kidsGot: "Got it +{n}", kidsSkip: "Skip the movie", kidsNow: "If they guess it now: {p}",
+    "kpts.one": "+{n} point", "kpts.other": "+{n} points", movieLine: "{t} (+{n})",
+    turnMovies: "Movies this turn", noMoviesTurn: "No movies this turn.", perPlayerKids: "Points by player", kidsPool: "{n} movies in the deck",
+    chainNoteFilms: "The group decides whether the answer is right and whether the movie was already said. Movies you type here show up under “already said”.",
+    alreadySaidFilms: "Movies already said: {list}",
+    roundWinnerFilms: "{n} wins the point for {a}", noneAnsweredFilms: "Nobody can name more movies: no point for {a}.",
+    perActor: "Points per actor", noWinner: "nobody",
     "cr.title": "Credits", "cr.version": "Version {v} (prototype)",
     "cr.madeBy": "Made by", "cr.source": "Source code on GitHub",
     "cr.data": "Data", "cr.dataBuiltin": "Built-in list of {n} actors, compiled by hand.",
     "cr.dataTmdb": "{n} actors and their movies from TMDB (data generated on {d}).",
     "cr.tmdb": "This product uses the TMDB API but is not endorsed or certified by TMDB.", "cr.tmdbLink": "Visit TMDB",
     "cr.fonts": "Fonts", "cr.fontsText": "Bricolage Grotesque and Figtree, from Google Fonts (SIL Open Font License).",
-    "cr.privacy": "Privacy", "cr.privacyText": "Player names, settings and history stay on your device: the app doesn’t send data to anyone.",
+    "cr.privacy": "Privacy", "cr.privacyText": "Player names, settings and history stay on your device: the app doesn’t send data to anyone.", "cr.privacyLink": "Privacy policy",
     "cr.ai": "Development", "cr.aiText": "Built with the help of Claude, Anthropic’s assistant."
   }
 };
@@ -625,12 +706,13 @@ function loadSettings() {
   if (!s || typeof s !== "object") s = {};
   return {
     lang: LANGS.includes(s.lang) ? s.lang : null,      // null = non ancora scelta: si usa la lingua del browser
-    game: ["guess", "chain", "solo"].includes(s.game) ? s.game : "guess",
+    game: ["guess", "kids", "chain", "films", "solo"].includes(s.game) ? s.game : "guess",
     mode: s.mode === "teams" ? "teams" : "ffa",
     teamCount: clamp(s.teamCount, 2, 4, 2),
     rounds: clamp(s.rounds, 1, 10, 3),
     seconds: clamp(s.seconds, 30, 120, 60),
     soloSeconds: clamp(s.soloSeconds, 30, 300, 60),
+    kidsSeconds: clamp(s.kidsSeconds, 30, 180, 90),
     skipPenalty: s.skipPenalty === true,
     pool: ["all", "int", "it"].includes(s.pool) ? s.pool : "all"
   };
@@ -686,7 +768,10 @@ function h(tag, props, ...kids) {
 function btn(label, cls, onclick, extra) {
   return h("button", Object.assign({ type: "button", class: "btn " + cls, onclick }, extra || {}), label);
 }
+/* Nell'app Android (WebView) i link esterni non sono cliccabili: l'app è anche per bambini e non deve portare fuori dal gioco. */
+const IN_APP = /;\s*wv\)/.test(String((typeof navigator !== "undefined" && navigator.userAgent) || ""));
 function extLink(label, url) {
+  if (IN_APP) return h("span", null, label, h("br"), h("small", { class: "muted", text: url.replace(/^https?:\/\//, "") }));
   return h("a", { class: "extlink", href: url, target: "_blank", rel: "noopener noreferrer" }, label);
 }
 function shuffle(arr) {
@@ -776,10 +861,10 @@ function validateSetup() {
   const st = S.setup, n = S.selected.length;
   if (st.game === "solo") return n > 1 ? t("v.solo") : "";
   if (st.mode === "ffa") return n < 2 ? t("v.min2") : "";
-  const need = st.game === "guess" ? 2 : 1;
+  const need = (st.game === "guess" || st.game === "kids") ? 2 : 1;
   if (n < st.teamCount * need) return t("v.teamsMin", { n: st.teamCount * need });
   const bad = teamCounts().findIndex(c => c < need);
-  if (bad !== -1) return t(st.game === "guess" ? "v.teamGuess" : "v.teamEmpty", { team: teamName(bad) });
+  if (bad !== -1) return t(need === 2 ? "v.teamGuess" : "v.teamEmpty", { team: teamName(bad) });
   return "";
 }
 function makeEntities() {
@@ -800,7 +885,7 @@ function buildOrder(g) {
   return out;
 }
 function draw(g) {
-  if (!g.deck.length) g.deck = shuffle(poolActors().slice());
+  if (!g.deck.length) g.deck = shuffle(g.kind === "kids" ? KIDS.slice() : poolActors().slice());
   return g.deck.shift();
 }
 function entityOf(g, id) { return g.entities.find(e => e.id === id); }
@@ -808,10 +893,11 @@ function baseGame(kind) {
   const st = S.setup;
   const entities = kind === "solo" ? [] : makeEntities();
   const g = {
-    kind, mode: st.mode, entities, rounds: st.rounds, seconds: st.seconds, skipPenalty: st.skipPenalty,
-    deck: shuffle(poolActors().slice()), roundIdx: 0, turnIdx: 0, order: [],
+    kind, mode: st.mode, entities, rounds: st.rounds,
+    seconds: kind === "kids" ? st.kidsSeconds : st.seconds, skipPenalty: kind === "guess" && st.skipPenalty,
+    deck: shuffle(kind === "kids" ? KIDS.slice() : poolActors().slice()), roundIdx: 0, turnIdx: 0, order: [],
     scores: {}, personal: {}, log: [], current: null, phase: "ready",
-    hint: false, paused: false, left: 0, endAt: 0, lastTurn: null
+    hint: false, paused: false, left: 0, endAt: 0, lastTurn: null, shown: 1, actorLog: []
   };
   entities.forEach(e => { g.scores[e.id] = 0; e.members.forEach(m => { g.personal[m] = 0; }); });
   return g;
@@ -820,6 +906,8 @@ function startGame() {
   if (validateSetup()) return;
   const kind = S.setup.game;
   if (kind === "chain") startChain();
+  else if (kind === "films") startFilms();
+  else if (kind === "kids") startKids();
   else if (kind === "solo") startSolo();
   else startGuess();
 }
@@ -863,10 +951,16 @@ function startGuess() {
   S.game = g;
   go("game");
 }
+function startKids() {
+  const g = baseGame("kids");
+  g.order = buildOrder(g);
+  S.game = g;
+  go("game");
+}
 function beginTurn() {
   const g = S.game;
   initAudio(); lockScreen();
-  g.phase = "play"; g.log = []; g.hint = false; g.paused = false;
+  g.phase = "play"; g.log = []; g.hint = false; g.paused = false; g.shown = 1;
   g.current = draw(g);
   g.endAt = Date.now() + g.seconds * 1000;
   clearInterval(ticker);
@@ -890,16 +984,17 @@ function paintTimer(ms) {
 function turnPlayer(g) { return g.order[g.turnIdx]; }
 function guess() {
   const g = S.game, p = turnPlayer(g);
-  g.log.push({ a: g.current, type: "g" });
-  g.scores[p.eid] += 1; g.personal[p.name] += 1;
-  g.current = draw(g);
+  const pts = g.kind === "kids" ? 6 - g.shown : 1;     // bambini: 5 punti dopo 1 personaggio, 4 dopo 2, ... 1 dopo 5
+  g.log.push({ a: g.current, type: "g", pts, shown: g.shown });
+  g.scores[p.eid] += pts; g.personal[p.name] += pts;
+  g.current = draw(g); g.shown = 1;
   render();
 }
 function skip() {
   const g = S.game, p = turnPlayer(g);
-  g.log.push({ a: g.current, type: "s" });
+  g.log.push({ a: g.current, type: "s", shown: g.shown });
   if (g.skipPenalty) g.scores[p.eid] -= 1;
-  g.current = draw(g);
+  g.current = draw(g); g.shown = 1;
   render();
 }
 function undo() {
@@ -908,9 +1003,14 @@ function undo() {
   const e = g.log.pop();
   g.deck.unshift(g.current);
   g.current = e.a;
-  if (e.type === "g") { g.scores[p.eid] -= 1; g.personal[p.name] -= 1; }
+  if (e.type === "g") { const pts = e.pts || 1; g.scores[p.eid] -= pts; g.personal[p.name] -= pts; }
   else if (g.skipPenalty) g.scores[p.eid] += 1;
+  g.shown = e.shown || 1;
   render();
+}
+function revealNext() {
+  const g = S.game;
+  if (g.shown < 5) { g.shown++; render(); }
 }
 function togglePause() {
   const g = S.game;
@@ -921,9 +1021,12 @@ function togglePause() {
 function endTurn() {
   const g = S.game, p = turnPlayer(g);
   clearInterval(ticker); ticker = null; unlockScreen();
-  const guessed = g.log.filter(e => e.type === "g").map(e => e.a.name);
-  const skipped = g.log.filter(e => e.type === "s").map(e => e.a.name);
-  g.lastTurn = { name: p.name, eid: p.eid, guessed, skipped, points: guessed.length - (g.skipPenalty ? skipped.length : 0) };
+  const kids = g.kind === "kids";
+  const gotLog = g.log.filter(e => e.type === "g");
+  const guessed = gotLog.map(e => kids ? t("movieLine", { t: kidsTitle(e.a), n: e.pts }) : e.a.name);
+  const skipped = g.log.filter(e => e.type === "s").map(e => kids ? kidsTitle(e.a) : e.a.name);
+  const points = gotLog.reduce((sum, e) => sum + (e.pts || 1), 0) - (g.skipPenalty ? skipped.length : 0);
+  g.lastTurn = { name: p.name, eid: p.eid, guessed, skipped, points };
   g.phase = "turnend";
   endSound();
   render();
@@ -945,6 +1048,13 @@ function nextAfterTurn() {
 /* ------------------------------------------------------------------ */
 /* Gioco 2: «Catena attore e film» (le risposte le giudica il gruppo)  */
 /* ------------------------------------------------------------------ */
+function startFilms() {
+  const g = baseGame("films");
+  g.phase = "turn";
+  startRound(g);
+  S.game = g;
+  go("game");
+}
 function startChain() {
   const g = baseGame("chain");
   g.phase = "turn";
@@ -967,6 +1077,7 @@ function aliveEntities(g) {
 }
 function endRound(g, winner) {
   if (winner) g.scores[winner.id] += 1;
+  if (g.kind === "films") g.actorLog.push({ actor: g.rd.subject.actor.name, winner: winner ? winner.label : null });
   g.rd.result = { winner: winner ? winner.label : null };
   g.phase = "roundend";
 }
@@ -991,13 +1102,15 @@ function chainCorrect() {
     rd.alive = rd.alive.filter(n => !rd.passers.includes(n));
     rd.passers = [];
     if (chainCheck(g)) { render(); return; }
-    const a = draw(g);
-    rd.expect = "film"; rd.subject = { text: a.name, actor: a }; rd.said = [];
-  } else {
+    if (g.kind === "chain") {          // catena: si estrae un nuovo attore; film dell'attore: l'attore resta lo stesso
+      const a = draw(g);
+      rd.expect = "film"; rd.subject = { text: a.name, actor: a }; rd.said = [];
+    }
+  } else if (g.kind === "chain") {
     rd.expect = rd.expect === "film" ? "attore" : "film";
     rd.subject = { text: typed, actor: null };
   }
-  rd.typed = ""; rd.hint = false;
+  rd.typed = ""; if (g.kind === "chain") rd.hint = false;
   rd.cur = nextPlayer(g, cur);
   render();
 }
@@ -1215,7 +1328,7 @@ function setupScreen() {
       h("strong", { text: t("kind." + key) }), h("span", { class: "muted", text: t("mode." + key) }));
   const gameSec = h("section", null,
     h("h2", { text: t("secGame") }),
-    h("div", { class: "modes" }, modeCard("guess"), modeCard("chain"), modeCard("solo")));
+    h("div", { class: "modes" }, modeCard("guess"), modeCard("kids"), modeCard("chain"), modeCard("films"), modeCard("solo")));
 
   const teamsBlock = !solo && st.mode === "teams" ? h("div", { class: "stack" },
     stepper(t("teamCount"), st.teamCount, 2, 4, 1, v => setSetup({ teamCount: v })),
@@ -1233,7 +1346,7 @@ function setupScreen() {
       : h("p", { class: "muted", text: t("pickForTeams") }),
     (() => {
       const c = teamCounts().filter(x => x > 0);
-      return c.length > 1 && Math.min(...c) !== Math.max(...c) && st.game === "guess"
+      return c.length > 1 && Math.min(...c) !== Math.max(...c) && (st.game === "guess" || st.game === "kids")
         ? h("p", { class: "muted small", text: t("uneven") }) : null;
     })()) : null;
 
@@ -1243,12 +1356,13 @@ function setupScreen() {
     teamsBlock,
     solo ? null : stepper(t("rounds"), st.rounds, 1, 10, 1, v => setSetup({ rounds: v })),
     solo ? stepper(t("totalTime"), st.soloSeconds, 30, 300, 15, v => setSetup({ soloSeconds: v }), v => t("sec", { n: v }))
-      : st.game !== "chain" ? stepper(t("turnSeconds"), st.seconds, 30, 120, 15, v => setSetup({ seconds: v }), v => t("sec", { n: v })) : null,
+      : st.game === "kids" ? stepper(t("turnSeconds"), st.kidsSeconds, 30, 180, 15, v => setSetup({ kidsSeconds: v }), v => t("sec", { n: v }))
+      : st.game === "guess" ? stepper(t("turnSeconds"), st.seconds, 30, 120, 15, v => setSetup({ seconds: v }), v => t("sec", { n: v })) : null,
     st.game === "guess" ? h("div", { class: "row" },
       h("span", { class: "rowlabel", text: t("skipPenalty") }),
       h("button", { type: "button", class: "switch", role: "switch", "aria-checked": String(st.skipPenalty),
         onclick: () => setSetup({ skipPenalty: !st.skipPenalty }) }, st.skipPenalty ? t("yes") : t("no"))) : null,
-    h("div", { class: "stack" },
+    st.game === "kids" ? h("p", { class: "muted small", text: t("kidsPool", { n: KIDS.length }) }) : h("div", { class: "stack" },
       h("span", { class: "rowlabel", text: t("pool") }),
       seg(t("pool"), [["all", t("poolAll")], ["int", t("poolInt")], ["it", t("poolIt")]], st.pool, v => setSetup({ pool: v })),
       h("p", { class: "muted small", text: t("poolCount", { n: poolActors().length }) })));
@@ -1280,7 +1394,8 @@ function quitButton() {
 /* --- Indovina l’attore --- */
 function readyScreen() {
   const g = S.game, p = turnPlayer(g), e = entityOf(g, p.eid);
-  const who = g.mode === "teams" ? t("readyTeams", { name: p.name, team: e.label }) : t("readyFfa", { name: p.name });
+  const pre = g.kind === "kids" ? "kidsReady" : "ready";
+  const who = g.mode === "teams" ? t(pre + "Teams", { name: p.name, team: e.label }) : t(pre + "Ffa", { name: p.name });
   return h("main", { class: "screen" },
     h("p", { class: "tag", text: t("roundTurn", { r: g.roundIdx + 1, n: g.rounds, t: g.turnIdx + 1, m: g.order.length }) }),
     h("div", { class: "stack" },
@@ -1304,6 +1419,7 @@ function playScreen() {
       btn(t("resume"), "primary big", togglePause));
   }
 
+  if (g.kind === "kids") return kidsPlayScreen();
   return h("main", { class: "screen play", id: "playScreen" },
     h("div", { class: "stack" },
       h("div", { class: "playtop" },
@@ -1323,6 +1439,30 @@ function playScreen() {
       h("button", { type: "button", class: "btn ghost", disabled: !g.log.length, onclick: undo }, t("undo")),
       h("button", { type: "button", class: "btn ghost", onclick: togglePause }, t("pause"))));
 }
+function kidsPlayScreen() {
+  const g = S.game, p = turnPlayer(g), m = g.current, e = entityOf(g, p.eid);
+  const pts = 6 - g.shown;
+  const guessedNow = g.log.filter(x => x.type === "g").length;
+  return h("main", { class: "screen play", id: "playScreen" },
+    h("div", { class: "stack" },
+      h("div", { class: "playtop" },
+        h("span", { class: "tag" }, e.color ? h("span", { class: "dot", bg: e.color }) : null, t("isGuessing", { name: p.name })),
+        h("span", { class: "bigtime", id: "tText", role: "timer", text: String(g.seconds) })),
+      h("div", { class: "timerbar", "aria-hidden": "true" }, h("i", { id: "tBar" }))),
+    h("div", { class: "actorcard" },
+      h("p", { class: "muted small", text: t("kidsMovie", { t: kidsTitle(m) }) }),
+      h("ol", { class: "chars", "aria-label": t("kidsChars", { a: g.shown, b: 5 }) },
+        kidsChars(m).slice(0, g.shown).map(c => h("li", { text: c }))),
+      h("p", { class: "muted", text: t("kidsChars", { a: g.shown, b: 5 }) + " · " + t("kidsNow", { p: tn("kpts", pts) }) })),
+    btn(t("kidsMore"), "ghost", revealNext, { disabled: g.shown >= 5 }),
+    h("div", { class: "actions" },
+      h("button", { type: "button", class: "btn ghost big one", onclick: skip }, t("kidsSkip")),
+      h("button", { type: "button", class: "btn primary big grow", onclick: guess }, t("kidsGot", { n: pts }))),
+    h("p", { class: "muted", text: t("guessedCount", { n: guessedNow }) }),
+    h("div", { class: "mini" },
+      h("button", { type: "button", class: "btn ghost", disabled: !g.log.length, onclick: undo }, t("undo")),
+      h("button", { type: "button", class: "btn ghost", onclick: togglePause }, t("pause"))));
+}
 function turnEndScreen() {
   const g = S.game, tl = g.lastTurn;
   const lastOfRound = g.turnIdx === g.order.length - 1;
@@ -1335,12 +1475,12 @@ function turnEndScreen() {
       h("p", { class: "muted", text: t("scored", { name: tl.name }) }),
       h("p", { class: "big-num", text: (tl.points >= 0 ? "+" : "") + tl.points })),
     h("section", null,
-      h("h2", { text: t("turnActors") }),
+      h("h2", { text: t(g.kind === "kids" ? "turnMovies" : "turnActors") }),
       tl.guessed.length || tl.skipped.length
         ? h("ul", { class: "pill-list" },
             tl.guessed.map(n => h("li", null, h("span", { class: "ok", text: t("wasGuessed") }), n)),
             tl.skipped.map(n => h("li", null, h("span", { class: "no", text: t("wasSkipped") }), n)))
-        : h("p", { class: "muted", text: t("noActorsTurn") })),
+        : h("p", { class: "muted", text: t(g.kind === "kids" ? "noMoviesTurn" : "noActorsTurn") })),
     h("section", null, h("h2", { text: t("score") }), board(g)),
     btn(label, "primary", nextAfterTurn));
 }
@@ -1376,8 +1516,8 @@ function chainTurnScreen() {
           ? h("div", { class: "hint" }, t("groupHints"), h("ul", null, pickHints(rd.subject.actor.films).map(f => h("li", { text: ft(f) }))))
           : h("button", { type: "button", class: "btn link", onclick: () => { rd.hint = true; render(); } }, t("showFilmsOf", { n: rd.subject.actor.name })))
       : null,
-    rd.said.length ? h("p", { class: "lastsaid", text: t("alreadySaid", { list: rd.said.join(", ") }) }) : null,
-    h("section", null, input, h("p", { class: "muted small", text: t("chainNote") })),
+    rd.said.length ? h("p", { class: "lastsaid", text: t(g.kind === "films" ? "alreadySaidFilms" : "alreadySaid", { list: rd.said.join(", ") }) }) : null,
+    h("section", null, input, h("p", { class: "muted small", text: t(g.kind === "films" ? "chainNoteFilms" : "chainNote") })),
     h("div", { class: "stack" },
       btn(t("correct"), "primary big", chainCorrect),
       h("div", { class: "actions" },
@@ -1386,12 +1526,13 @@ function chainTurnScreen() {
     quitButton());
 }
 function chainRoundEndScreen() {
-  const g = S.game, rd = g.rd, last = g.roundIdx === g.rounds - 1;
+  const g = S.game, rd = g.rd, last = g.roundIdx === g.rounds - 1, films = g.kind === "films";
   return h("main", { class: "screen" },
     h("p", { class: "tag", text: t("endRound", { n: g.roundIdx + 1 }) }),
     h("div", { class: "stack" },
-      h("h1", { class: "who", text: rd.result.winner ? t("roundWinner", { n: rd.result.winner }) : t("noPoints") }),
-      rd.result.winner ? null : h("p", { class: "muted", text: t("noneAnswered") })),
+      h("h1", { class: "who", text: rd.result.winner
+        ? t(films ? "roundWinnerFilms" : "roundWinner", { n: rd.result.winner, a: films ? rd.subject.actor.name : "" }) : t("noPoints") }),
+      rd.result.winner ? null : h("p", { class: "muted", text: films ? t("noneAnsweredFilms", { a: rd.subject.actor.name }) : t("noneAnswered") })),
     h("section", null, h("h2", { text: t("score") }), board(g)),
     btn(last ? t("seeResults") : t("nextRound"), "primary", nextRound));
 }
@@ -1475,8 +1616,12 @@ function finalScreen() {
     h("p", { class: "tag", text: t("gameOver") }),
     h("h1", { class: "who", text: title }),
     h("section", null, h("h2", { text: t("standings") }), board(g)),
-    g.kind === "guess" && g.mode === "teams"
-      ? h("section", null, h("h2", { text: t("perPlayer") }),
+    g.kind === "films" && g.actorLog.length
+      ? h("section", null, h("h2", { text: t("perActor") }),
+          h("ul", { class: "pill-list" }, g.actorLog.map(r => h("li", null, h("strong", { text: r.winner || t("noWinner") }), r.actor))))
+      : null,
+    (g.kind === "guess" || g.kind === "kids") && g.mode === "teams"
+      ? h("section", null, h("h2", { text: t(g.kind === "kids" ? "perPlayerKids" : "perPlayer") }),
           h("ul", { class: "pill-list" }, personal.map(([n, v]) => h("li", null, h("strong", { text: String(v) }), n))))
       : null,
     h("div", { class: "stack" },
@@ -1488,7 +1633,7 @@ function gameScreen() {
   const g = S.game;
   if (!g) { S.screen = "home"; return homeScreen(); }
   if (g.phase === "final") return finalScreen();
-  if (g.kind === "chain") return g.phase === "roundend" ? chainRoundEndScreen() : chainTurnScreen();
+  if (g.kind === "chain" || g.kind === "films") return g.phase === "roundend" ? chainRoundEndScreen() : chainTurnScreen();
   if (g.kind === "solo") {
     if (g.phase === "play") return soloPlayScreen();
     if (g.phase === "actorend") return soloActorEndScreen();
@@ -1511,7 +1656,7 @@ function historyScreen() {
           const winners = g.scores.filter(s => s.points === top).map(s => s.name);
           const heading = solo ? t("soloLine", { n: g.scores[0].name, p: tn("movies", g.scores[0].points) })
             : t(winners.length > 1 ? "tieOf" : "winnerOf", { n: winners.join(", ") });
-          const bits = [fmt(g.date), t("kind." + (["guess", "chain", "solo"].includes(g.kind) ? g.kind : "guess"))];
+          const bits = [fmt(g.date), t("kind." + (["guess", "kids", "chain", "films", "solo"].includes(g.kind) ? g.kind : "guess"))];
           if (!solo) bits.push(t(g.mode === "teams" ? "teams" : "ffa"));
           if (solo) { if (g.actors) bits.push(tn("actors", g.actors)); }
           else if (g.rounds) bits.push(tn("roundsN", g.rounds));
@@ -1548,10 +1693,11 @@ function creditsScreen() {
       h("p", null, extLink(t("cr.source"), REPO_URL))),
     h("section", null, h("h2", { text: t("cr.data") }),
       h("p", { text: dataLine }),
-      h("p", { text: t("cr.tmdb") }),
-      h("p", null, extLink(t("cr.tmdbLink"), TMDB_URL))),
+      FROM_TMDB ? h("p", { text: t("cr.tmdb") }) : null,
+      FROM_TMDB ? h("p", null, extLink(t("cr.tmdbLink"), TMDB_URL)) : null),
     h("section", null, h("h2", { text: t("cr.fonts") }), h("p", { text: t("cr.fontsText") })),
-    h("section", null, h("h2", { text: t("cr.privacy") }), h("p", { text: t("cr.privacyText") })),
+    h("section", null, h("h2", { text: t("cr.privacy") }), h("p", { text: t("cr.privacyText") }),
+      h("p", null, extLink(t("cr.privacyLink"), PRIVACY_URL))),
     h("section", null, h("h2", { text: t("cr.ai") }), h("p", { text: t("cr.aiText") })),
     btn(t("back"), "link", () => go("home")));
 }
@@ -1565,6 +1711,21 @@ function render() {
   app.replaceChildren(SCREENS[S.screen]());
   if (S.screen === "game" && S.game && S.game.phase === "play" && !S.game.paused) tick();
 }
+
+/* Tasto «indietro» di Android (usato dall'app nativa).
+   Ritorna true se la pressione è stata gestita qui, false se l'app può chiudersi. */
+window.ciakOnBack = function () {
+  const g = S.game;
+  if (S.screen === "home") return false;
+  if (S.screen !== "game") { go("home"); return true; }
+  if (!g) { go("home"); return true; }
+  if (g.phase === "final") { S.game = null; go("home"); return true; }
+  if (g.phase === "ready" || ((g.kind === "chain" || g.kind === "films") && g.phase === "turn")) {
+    if (S.confirmQuit) quitGame(); else { S.confirmQuit = true; render(); }
+    return true;
+  }
+  return true;     // durante il turno non si esce per sbaglio
+};
 
 render();
 })();
