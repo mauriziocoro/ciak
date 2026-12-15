@@ -14,9 +14,9 @@
   e non finisce nell'app.
 
   Opzioni (variabili d'ambiente, tutte facoltative):
-    ACTORS=250          quanti attori tenere
-    POPULAR_PAGES=30    quante pagine di persone popolari scandire (20 per pagina)
-    MAX_FILMS=40        film massimi per attore (usati dal controllo del solitario)
+    ACTORS=300          quanti attori tenere
+    POPULAR_PAGES=40    quante pagine di persone popolari scandire (20 per pagina, circa 800 candidati)
+    MAX_FILMS=60        film massimi per attore (usati dal controllo del solitario e dai filtri)
     MIN_VOTES=500       voti minimi di un film per essere incluso (taglia i film sconosciuti)
     MAX_ORDER=10        posizione massima nel cast (taglia cameo e particine)
     NO_EXTRAS=1         non aggiungere gli attori italiani della lista EXTRA_NAMES
@@ -33,9 +33,9 @@ if (!KEY) {
 const BASE = process.env.TMDB_BASE || "https://api.themoviedb.org/3";
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
 const CFG = {
-  actors: num(process.env.ACTORS, 250),
-  popularPages: num(process.env.POPULAR_PAGES, 30),
-  maxFilms: num(process.env.MAX_FILMS, 40),
+  actors: num(process.env.ACTORS, 300),
+  popularPages: num(process.env.POPULAR_PAGES, 40),
+  maxFilms: num(process.env.MAX_FILMS, 60),
   minVotes: num(process.env.MIN_VOTES, 500),
   maxOrder: num(process.env.MAX_ORDER, 10),
   minFilms: 6,
@@ -103,7 +103,8 @@ function buildFilms(credIt, credEn) {
     const it = clean(c.title), en = clean(english.get(c.id)) || it, orig = clean(c.original_title);
     const names = [it || en || orig, en || it || orig];
     if (orig && !names.some(n => n.toLowerCase() === orig.toLowerCase())) names.push(orig);
-    if (names[0]) films.push({ votes: c.vote_count || 0, alias: names.join("|") });
+    const year = Number(String(c.release_date).slice(0, 4));
+    if (names[0]) films.push({ votes: c.vote_count || 0, alias: names.join("|"), year, genres: (c.genre_ids || []).filter(Number.isInteger) });
   }
   films.sort((a, b) => b.votes - a.votes);
   return films.slice(0, CFG.maxFilms);
@@ -118,9 +119,11 @@ async function loadActor(p) {
   return {
     id: p.id, forced: !!p.forced,
     name: clean(detail.name || p.name),
+    photo: /^\/[\w-]+\.(jpg|jpeg|png|webp)$/i.test(detail.profile_path || "") ? detail.profile_path : null,   // solo il percorso: l'app costruisce l'indirizzo da image.tmdb.org
     type: /ital/i.test(detail.place_of_birth || "") ? "it" : "int",
     fame: films.slice(0, 10).reduce((s, f) => s + f.votes, 0),
-    films: films.map(f => f.alias)
+    films: films.map(f => f.alias),
+    meta: films.map(f => [f.year, f.genres])      // per ogni film: [anno, id dei generi TMDB], serve ai filtri
   };
 }
 
@@ -162,13 +165,14 @@ async function main() {
   const payload = {
     source: "tmdb",
     generated: new Date().toISOString(),
-    actors: chosen.map(a => [a.name, a.type, a.films])
+    actors: chosen.map(a => [a.name, a.type, a.films, a.photo, a.meta])   // [nome, tipo, film, percorso foto TMDB o null, [anno, generi] per film]
   };
   const header = "/* Generato da build-data.mjs con l'API di TMDB. Non modificare a mano. */\n";
   await writeFile(CFG.out, header + "window.CIAK_DATA = " + JSON.stringify(payload) + ";\n", "utf8");
 
   const it = chosen.filter(a => a.type === "it").length;
-  console.log("\nFatto: " + chosen.length + " attori (" + it + " italiani) in " + CFG.out);
+  const withPhoto = chosen.filter(a => a.photo).length;
+  console.log("\nFatto: " + chosen.length + " attori (" + it + " italiani, " + withPhoto + " con foto) in " + CFG.out);
   console.log("Ricorda l'attribuzione richiesta da TMDB: l'app la mostra già nella home.");
 }
 

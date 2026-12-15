@@ -56,6 +56,28 @@ Per avere più attori e filmografie complete, genera `actors-data.js` con l'API 
 La chiave serve solo allo script e **non** viene scritta nel file generato. Non metterla mai nel repository.
 Opzioni dello script (`ACTORS`, `MAX_FILMS`, `MIN_VOTES`, …) sono descritte in cima a `scripts/build-data.mjs`.
 
+### Foto degli attori (facoltative, solo versione web)
+
+Con i dati TMDB (`actors-data.js`) il gioco può mostrare la foto di ogni attore. Lo script salva solo il **percorso** della foto; il gioco la carica da `image.tmdb.org` (formato `w185`) quando serve. Nessuna foto è inclusa nel repository né nell'app Android.
+
+- Si disattivano da **Nuova partita → Regole → Foto degli attori: No**: in quel caso non viene contattato nessun servizio esterno.
+- Nell'app Android le foto sono sempre disattivate.
+- I diritti sulle foto restano dei rispettivi titolari; TMDB non ne rivendica la proprietà.
+- **Logo TMDB**: i termini di TMDB chiedono di mostrare il loro logo nei Crediti. Scarica un logo approvato da <https://www.themoviedb.org/about/logos-attribution> e salvalo accanto a `index.html` con il nome `tmdb-logo.svg`: il gioco lo mostra nei Crediti quando ci sono i dati TMDB (se il file manca, non compare nulla).
+- I dati TMDB non vanno conservati a lungo: rigenera `actors-data.js` periodicamente (i termini parlano di sei mesi: controlla il testo originale).
+
+### Filtri per decennio e genere (facoltativi, solo con i dati TMDB)
+
+Da **Nuova partita → Passo 1 → Filtri** puoi limitare il mazzo a certi **decenni** (fino agli anni '60 … anni 2020) e **generi** (horror, thriller, commedia, romantico, azione, …). Più scelte nello stesso gruppo valgono come «oppure»; decenni e generi insieme valgono come «e».
+
+- Un attore entra nel mazzo se ha almeno **3 film** che rispettano i filtri. Con i filtri troppo stretti il gioco avvisa quanti attori restano e non fa partire la partita sotto i 4.
+- I suggerimenti mostrano solo film che rispettano i filtri.
+- **Solitario**: i filtri sono una sfida in più. I film fuori dai filtri vengono rifiutati («Fuori dai filtri»), e con i filtri attivi non c'è «Conta lo stesso».
+- I filtri usati sono ricordati nella schermata dei risultati e nello storico.
+- Servono i dati con anno e generi: rigenera `actors-data.js` con lo script aggiornato (ora tiene fino a 60 film per attore, `MAX_FILMS=60`). Senza quei dati, o nell'app Android, i filtri per decennio e genere non compaiono (resta la scelta Tutti / Internazionali / Italiani).
+
+Le impostazioni sono divise in tre schermate: **1 Gioco e filtri**, **2 Regole**, **3 Giocatori**.
+
 ### Nota sui termini d'uso di TMDB
 
 `actors-data.js` è nel `.gitignore`: il repository pubblico contiene solo la lista incorporata. Se vuoi pubblicare
@@ -74,6 +96,7 @@ sulla conservazione dei dati e sull'uso commerciale. L'uso gratuito è consentit
 ciak/
 ├── index.html            il gioco (HTML, CSS e JavaScript in un solo file)
 ├── privacy.html          informativa sulla privacy (serve anche per Google Play)
+├── tmdb-logo.svg         (facoltativo, lo aggiungi tu) logo TMDB per i Crediti
 ├── scripts/
 │   └── build-data.mjs    genera actors-data.js da TMDB
 ├── LICENSE               licenza MIT
